@@ -3,674 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI 前沿可视化面板</title>
+    <title>Bioradar Dashboard</title>
     <style>
       :root {
-        --bg-1: #0f1118;
-        --bg-2: #1a1f2f;
-        --glass: rgba(255, 255, 255, 0.08);
-        --glass-strong: rgba(255, 255, 255, 0.12);
-        --stroke: rgba(255, 255, 255, 0.18);
-        --text: #eaf0ff;
-        --muted: #9aa6c3;
-        --brand: #80b3ff;
-        --ok: #55d68d;
-        --danger: #ff8a8a;
-        --warn: #ffd084;
-      }
-
-      * { box-sizing: border-box; }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
-        margin: 0;
-        min-height: 100vh;
-        color: var(--text);
-        background:
-          radial-gradient(1100px 600px at 85% -10%, rgba(120, 90, 255, 0.35), transparent 60%),
-          radial-gradient(900px 550px at -10% 20%, rgba(42, 160, 255, 0.28), transparent 55%),
-          linear-gradient(135deg, var(--bg-1), var(--bg-2));
-      }
-
-      .app-shell {
-        max-width: 1380px;
-        margin: 24px auto;
-        padding: 0 16px 24px;
-      }
-      .window-bar {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 16px;
-        margin-bottom: 10px;
-        border: 1px solid var(--stroke);
-        border-radius: 16px;
-        background: var(--glass);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
-      }
-      .dot { width: 12px; height: 12px; border-radius: 50%; }
-      .dot.red { background: #ff5f57; }
-      .dot.yellow { background: #ffbd2f; }
-      .dot.green { background: #28c840; }
-      .window-title { margin-left: 8px; font-size: 13px; color: var(--muted); }
-
-      h1 { margin: 8px 0 14px; font-size: 30px; letter-spacing: 0.2px; }
-
-      .toolbar {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-        padding: 12px;
-        border: 1px solid var(--stroke);
-        border-radius: 16px;
-        background: var(--glass);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        position: sticky;
-        top: 10px;
-        z-index: 12;
-      }
-      button, input, select {
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 10px;
-        padding: 9px 12px;
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--text);
-      }
-      input::placeholder { color: #a7b3cf; }
-      select option { color: #111; }
-      button { cursor: pointer; transition: all 160ms ease; }
-      button:hover { background: rgba(128, 179, 255, 0.2); border-color: rgba(128, 179, 255, 0.45); }
-      .btn-danger:hover { background: rgba(255, 138, 138, 0.2); border-color: rgba(255, 138, 138, 0.45); }
-
-      #status { font-size: 13px; color: var(--muted); margin: 6px 2px 12px; }
-      .metrics-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-        margin-bottom: 12px;
-      }
-      @media (max-width: 980px) {
-        .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      }
-      .metric-card {
-        border: 1px solid var(--stroke);
-        border-radius: 14px;
-        padding: 12px;
-        background: var(--glass);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-      }
-      .metric-title { color: var(--muted); font-size: 12px; }
-      .metric-value { font-size: 30px; font-weight: 700; margin-top: 4px; color: #ffd084; }
-      .metric-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-
-      .stage2-layout {
-        display: grid;
-        grid-template-columns: 1fr 340px;
-        gap: 12px;
-      }
-      @media (max-width: 1220px) {
-        .stage2-layout { grid-template-columns: 1fr; }
-      }
-
-      .glass-panel {
-        border: 1px solid var(--stroke);
-        border-radius: 16px;
-        padding: 14px;
-        background: var(--glass);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.24);
-      }
-      .glass-panel h3 { margin: 0 0 10px; }
-      .sticky { position: sticky; top: 92px; }
-      @media (max-width: 1220px) { .sticky { position: static; } }
-
-      .list { display: grid; grid-template-columns: 1fr; gap: 10px; }
-      .glass-item {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 12px;
-        padding: 12px;
-        background: var(--glass-strong);
-        transition: transform 180ms ease, border-color 180ms ease;
-      }
-      .glass-item:hover { transform: translateY(-2px); border-color: rgba(128, 179, 255, 0.45); }
-
-      .item-head {
-        display: flex;
-        align-items: start;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      .item-main {
-        display: flex;
-        gap: 10px;
-        align-items: flex-start;
-      }
-      .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
-      .mini-btn {
-        font-size: 12px;
-        padding: 4px 8px;
-        border-radius: 8px;
-        border: 1px solid rgba(255,255,255,0.25);
-        background: rgba(255,255,255,0.08);
-        color: var(--text);
-      }
-
-      .muted { color: var(--muted); font-size: 13px; margin-top: 4px; }
-      .score { font-weight: 700; color: var(--ok); }
-      .warn { color: var(--warn); }
-      .danger { color: var(--danger); }
-      a { color: var(--brand); text-decoration: none; }
-      a:hover { text-decoration: underline; }
-
-      .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-      .tag {
-        font-size: 12px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.2);
-        background: rgba(255,255,255,0.1);
-        color: #eaf0ff;
-      }
-      .tag.agent { background: rgba(106, 193, 255, 0.22); }
-      .tag.open-source { background: rgba(125, 227, 150, 0.22); }
-      .tag.model-release { background: rgba(255, 167, 102, 0.22); }
-      .tag.paper { background: rgba(185, 157, 255, 0.22); }
-      .tag.tooling { background: rgba(255, 227, 120, 0.22); }
-      .tag.bookmarked { background: rgba(255, 206, 102, 0.26); }
-
-      .score-wrap { margin-top: 8px; }
-      .score-track {
-        width: 100%;
-        height: 8px;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.15);
-        overflow: hidden;
-      }
-      .score-fill {
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #6ac1ff, #79e7b2);
-      }
-      .impact-badge {
-        font-size: 12px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.25);
-        display: inline-flex;
-        align-items: center;
-        white-space: nowrap;
-      }
-      .impact-high-badge { background: rgba(255, 177, 95, 0.22); color: #ffd084; }
-      .impact-mid-badge { background: rgba(106, 193, 255, 0.22); color: #b9dcff; }
-      .impact-low-badge { background: rgba(156, 166, 192, 0.22); color: #c7cfdf; }
-      .impact-row { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
-      .impact-label { width: 46px; font-size: 12px; color: var(--muted); }
-      .impact-track {
-        flex: 1;
-        height: 6px;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.12);
-        overflow: hidden;
-      }
-      .impact-fill { height: 100%; border-radius: 999px; }
-      .impact-high { background: linear-gradient(90deg, #ffb15f, #ff7d7d); }
-      .impact-mid { background: linear-gradient(90deg, #79e7b2, #63b5ff); }
-      .impact-low { background: linear-gradient(90deg, #9ca6c0, #7b87a8); }
-
-      .summary-list { margin: 0; padding-left: 18px; }
-      .summary-list li { margin: 6px 0; color: var(--text); }
-      .summary-point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-      .summary-point {
-        display: grid;
-        grid-template-columns: 8px 1fr auto;
-        gap: 8px;
-        align-items: start;
-        padding: 8px 10px;
-        border-radius: 10px;
-        background: rgba(255,255,255,0.06);
-      }
-      .summary-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
-      .summary-dot.c1 { background: #6ac1ff; }
-      .summary-dot.c2 { background: #79e7b2; }
-      .summary-dot.c3 { background: #ffb15f; }
-      .badge {
-        display: inline-block;
-        padding: 3px 8px;
-        border-radius: 999px;
-        font-size: 12px;
-        border: 1px solid rgba(255,255,255,0.2);
-        background: rgba(255,255,255,0.08);
-        color: var(--muted);
-      }
-      .trend-chip {
-        font-size: 11px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.2);
-        color: #f3f6ff;
-        white-space: nowrap;
-      }
-      .chip-token { background: rgba(255, 177, 95, 0.22); }
-      .chip-privacy { background: rgba(255, 138, 138, 0.22); }
-      .chip-model { background: rgba(125, 227, 150, 0.22); }
-      .chip-product { background: rgba(106, 193, 255, 0.22); }
-      .chip-policy { background: rgba(185, 157, 255, 0.22); }
-      .chip-general { background: rgba(255, 255, 255, 0.12); }
-
-      .event-group { border-left: 2px solid rgba(128, 179, 255, 0.4); padding-left: 10px; margin: 8px 0 4px; }
-      .event-title { font-weight: 600; margin-bottom: 4px; }
-      .top3-item { padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.08); margin-bottom: 8px; }
-      .top3-title { font-size: 14px; }
-      .topic-business { background: rgba(255, 177, 95, 0.22); }
-      .topic-model { background: rgba(125, 227, 150, 0.22); }
-      .topic-product { background: rgba(106, 193, 255, 0.22); }
-      .topic-policy { background: rgba(185, 157, 255, 0.22); }
-      .topic-general { background: rgba(255,255,255,0.12); }
-      .topic-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
-      .topic-pill {
-        font-size: 12px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.25);
-        background: rgba(255,255,255,0.08);
-        color: var(--text);
-        cursor: pointer;
-      }
-      .topic-pill.active { border-color: rgba(128, 179, 255, 0.8); box-shadow: 0 0 0 1px rgba(128, 179, 255, 0.35) inset; }
-    </style>
-  </head>
-  <body>
-    <div class="app-shell">
-      <div class="window-bar">
-        <span class="dot red"></span>
-        <span class="dot yellow"></span>
-        <span class="dot green"></span>
-        <span class="window-title">AI Frontier Dashboard</span>
-      </div>
-
-      <h1>AI 前沿可视化面板</h1>
-
-      <div class="toolbar">
-        <button id="syncBtn">一键同步到 Notion</button>
-        <button id="summaryBtn">生成AI总结</button>
-        <button id="refreshBtn">刷新列表</button>
-        <input id="q" placeholder="按标题搜索" />
-      </div>
-      <div id="status" class="muted">准备就绪</div>
-      <div class="metrics-grid">
-        <div class="metric-card"><div class="metric-title">今日收录</div><div id="mCount" class="metric-value">0</div><div class="metric-sub">数据量感知</div></div>
-        <div class="metric-card"><div class="metric-title">高影响资讯</div><div id="mHighImpact" class="metric-value">0</div><div class="metric-sub">值得重点关注</div></div>
-        <div class="metric-card"><div class="metric-title">覆盖话题</div><div id="mTopics" class="metric-value">0</div><div class="metric-sub">模型·商业·工具·政策</div></div>
-        <div class="metric-card"><div class="metric-title">生成行动建议</div><div id="mActions" class="metric-value">0</div><div class="metric-sub">AI 自动提炼</div></div>
-      </div>
-
-      <div class="stage2-layout">
-        <div class="glass-panel">
-          <h3>今日 AI 总结 <span id="summaryMode" class="badge">加载中</span></h3>
-          <div id="summaryOverview" class="muted">正在准备总结...</div>
-          <ul id="summaryTrends" class="summary-point-list"></ul>
-          <h3>资讯列表</h3>
-          <div id="topicPills" class="topic-pills">
-            <button class="topic-pill active" data-topic="all">全部</button>
-            <button class="topic-pill" data-topic="business">商业</button>
-            <button class="topic-pill" data-topic="model">模型</button>
-            <button class="topic-pill" data-topic="product">产品</button>
-            <button class="topic-pill" data-topic="policy">政策</button>
-          </div>
-          <div id="news" class="list"></div>
-        </div>
-
-        <div class="glass-panel sticky">
-          <h3>今日 TOP 3</h3>
-          <div id="top3"></div>
-          <h3 style="margin-top: 14px;">行动建议</h3>
-          <ul id="summaryActions" class="summary-list"></ul>
-        </div>
-      </div>
-    </div>
-
-    <script>
-      let rows = [];
-      let activeTopic = "all";
-      let latestSummary = { actions: [] };
-      const BOOKMARK_KEY = "bioradar_bookmarked_urls";
-      const IGNORE_KEY = "bioradar_ignored_urls";
-      let bookmarked = new Set(JSON.parse(localStorage.getItem(BOOKMARK_KEY) || "[]"));
-      let ignored = new Set(JSON.parse(localStorage.getItem(IGNORE_KEY) || "[]"));
-
-      function esc(v) {
-        return String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
-      }
-
-      function setStatus(msg) {
-        document.getElementById("status").textContent = msg;
-      }
-
-      function savePrefs() {
-        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(Array.from(bookmarked)));
-        localStorage.setItem(IGNORE_KEY, JSON.stringify(Array.from(ignored)));
-      }
-
-      function scorePercent(score) {
-        const v = Number(score || 0);
-        return Math.max(0, Math.min(100, Math.round(v)));
-      }
-
-      function renderTags(tags) {
-        const list = Array.isArray(tags) ? tags : [];
-        if (!list.length) return "";
-        return `<div class="tags">${
-          list.map((t) => `<span class="tag ${esc(t)}">${esc(t)}</span>`).join("")
-        }</div>`;
-      }
-
-      function renderScoreBar(score) {
-        const p = scorePercent(score);
-        return `
-          <div class="score-wrap">
-            <div class="score-track"><div class="score-fill" style="width:${p}%"></div></div>
-            <div class="muted">分数: <span class="score">${esc(score)}</span></div>
-          </div>
-        `;
-      }
-
-      function impactBadge(impactText) {
-        const txt = String(impactText || "");
-        if (txt.includes("高")) return `<span class="impact-badge impact-high-badge">高影响</span>`;
-        if (txt.includes("中")) return `<span class="impact-badge impact-mid-badge">中影响</span>`;
-        return `<span class="impact-badge impact-low-badge">低影响</span>`;
-      }
-
-      function topicInfo(row) {
-        const text = `${row.title || ""} ${row.summary || ""}`.toLowerCase();
-        if (/(融资|估值|商业|revenue|fund|市场|token)/.test(text)) return { key: "business", name: "商业", cls: "topic-business" };
-        if (/(模型|llm|gpt|benchmark|发布|开源模型|deepseek|glm)/.test(text)) return { key: "model", name: "模型", cls: "topic-model" };
-        if (/(产品|copilot|应用|workflow|agent|智能体|体验)/.test(text)) return { key: "product", name: "产品", cls: "topic-product" };
-        if (/(监管|政策|合规|隐私|数据安全|法案)/.test(text)) return { key: "policy", name: "政策", cls: "topic-policy" };
-        return { key: "general", name: "其他", cls: "topic-general" };
-      }
-
-      function impactInfo(impactText) {
-        const txt = String(impactText || "");
-        if (txt.includes("高")) return { label: "高", width: 90, cls: "impact-high" };
-        if (txt.includes("中")) return { label: "中", width: 60, cls: "impact-mid" };
-        return { label: "低", width: 35, cls: "impact-low" };
-      }
-
-      function trendChip(trend) {
-        const t = String(trend || "");
-        if (/(token|商业化|营收)/i.test(t)) return { text: "🔥 Token商业化", cls: "chip-token" };
-        if (/(隐私|数据|合规|安全)/.test(t)) return { text: "⚠ 数据隐私", cls: "chip-privacy" };
-        if (/(模型|llm|发布|开源)/.test(t)) return { text: "⚙ 模型进展", cls: "chip-model" };
-        if (/(产品|应用|体验|工作流)/.test(t)) return { text: "🧩 产品变化", cls: "chip-product" };
-        if (/(监管|政策|法案)/.test(t)) return { text: "📜 政策信号", cls: "chip-policy" };
-        return { text: "📌 重点趋势", cls: "chip-general" };
-      }
-
-      function renderMetrics(list) {
-        const count = list.length;
-        const highImpact = list.filter((r) => String(r.impact || "").includes("高")).length;
-        const topicCount = new Set(list.map((r) => topicInfo(r).key)).size;
-        document.getElementById("mCount").textContent = String(count);
-        document.getElementById("mHighImpact").textContent = String(highImpact);
-        document.getElementById("mTopics").textContent = String(topicCount);
-        document.getElementById("mActions").textContent = String((latestSummary.actions || []).length || 0);
-      }
-
-      function topReason(row) {
-        const topic = topicInfo(row);
-        const impact = String(row.impact || "");
-        if (impact.includes("高")) return `入选理由：高影响${topic.name}话题，短期值得优先跟进。`;
-        if (topic.key === "model") return "入选理由：模型能力变化快，可能影响后续产品路线。";
-        if (topic.key === "business") return "入选理由：商业信号明确，直接关系市场机会判断。";
-        if (topic.key === "policy") return "入选理由：政策与合规变化会影响落地边界。";
-        return "入选理由：热度与实用性兼顾，适合快速评估。";
-      }
-
-      function renderTop3(data) {
-        const box = document.getElementById("top3");
-        box.innerHTML = "";
-        data.forEach((r, idx) => {
-          const el = document.createElement("div");
-          el.className = "top3-item";
-          el.innerHTML = `
-            <div class="top3-title">${idx + 1}. <a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div>
-            <div class="muted">${topReason(r)}</div>
-          `;
-          box.appendChild(el);
-        });
-      }
-
-      function normalizeEventKey(title) {
-        return String(title || "")
-          .toLowerCase()
-          .replace(/[^\u4e00-\u9fa5a-z0-9]/g, " ")
-          .replace(/\b(发布|开源|模型|ai|aigc|agent|智能体|更新|重磅|官宣|上线)\b/g, " ")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 24);
-      }
-
-      function filterRows() {
-        const query = document.getElementById("q").value.toLowerCase().trim();
-        const topic = activeTopic === "all" ? "" : activeTopic;
-        const hideIgnored = true;
-
-        return rows
-          .filter((r) => !query || String(r.title || "").toLowerCase().includes(query))
-          .filter((r) => !topic || topicInfo(r).key === topic)
-          .filter((r) => !hideIgnored || !ignored.has(r.url));
-      }
-
-      function renderEventView(filtered, box) {
-        const groups = new Map();
-        filtered.forEach((r) => {
-          const key = normalizeEventKey(r.title) || r.title;
-          if (!groups.has(key)) groups.set(key, []);
-          groups.get(key).push(r);
-        });
-        const sortedGroups = Array.from(groups.entries())
-          .map(([k, items]) => [k, items.sort((a, b) => Number(b.score || 0) - Number(a.score || 0))])
-          .sort((a, b) => Number(b[1][0]?.score || 0) - Number(a[1][0]?.score || 0));
-
-        sortedGroups.forEach(([key, items]) => {
-          const wrap = document.createElement("div");
-          wrap.className = "glass-item";
-          const head = items[0];
-          wrap.innerHTML = `
-            <div class="event-group">
-              <div class="event-title">${esc(head.title)}</div>
-              <div class="muted">聚合 ${items.length} 条相关资讯</div>
-            </div>
-          `;
-          items.slice(0, 3).forEach((r) => {
-            const child = document.createElement("div");
-            child.className = "muted";
-            child.innerHTML = `• <a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a> (${esc(r.score)})`;
-            wrap.appendChild(child);
-          });
-          box.appendChild(wrap);
-        });
-      }
-
-      function renderNews() {
-        const filtered = filterRows();
-        renderMetrics(filtered);
-
-        const box = document.getElementById("news");
-        box.innerHTML = "";
-
-        filtered.forEach((r) => {
-          const el = document.createElement("div");
-          el.className = "glass-item";
-          const isBookmarked = bookmarked.has(r.url);
-          const isIgnored = ignored.has(r.url);
-          const actionButtons = `
-            <div class="item-actions">
-              <button class="mini-btn" data-act="bookmark" data-url="${esc(r.url)}">${isBookmarked ? "取消收藏" : "收藏"}</button>
-              <button class="mini-btn btn-danger" data-act="ignore" data-url="${esc(r.url)}">${isIgnored ? "取消忽略" : "忽略"}</button>
-            </div>
-          `;
-
-          const topic = topicInfo(r);
-          const impact = impactInfo(r.impact);
-          const compactBody = `
-            <div class="item-head">
-              <div class="item-main">
-                <div><a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div>
-              </div>
-              ${actionButtons}
-            </div>
-            <div class="muted">${impactBadge(r.impact)} <span class="tag ${topic.cls}">${topic.name}</span> ${esc(r.published_at)} · ${esc(r.source)}</div>
-            <div class="muted">AI摘要：${esc(r.summary || "")}</div>
-            <div class="impact-row"><span class="impact-label">影响:${impact.label}</span><div class="impact-track"><div class="impact-fill ${impact.cls}" style="width:${impact.width}%"></div></div></div>
-            ${renderTags(r.tags)} 
-          `;
-          const detailedBody = `
-            <div class="item-head">
-              <div class="item-main">
-                <div><a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div>
-              </div>
-              ${actionButtons}
-            </div>
-            <div class="muted">${impactBadge(r.impact)} <span class="tag ${topic.cls}">${topic.name}</span> ${esc(r.published_at)} · ${esc(r.source)}</div>
-            <div>${esc(r.summary || "")}</div>
-            <div class="muted">人群: ${esc(r.audience || "")}</div>
-            <div class="impact-row"><span class="impact-label">影响:${impact.label}</span><div class="impact-track"><div class="impact-fill ${impact.cls}" style="width:${impact.width}%"></div></div></div>
-            ${renderTags(r.tags)}
-          `;
-          el.innerHTML = `
-            ${compactBody}
-          `;
-          box.appendChild(el);
-        });
-        setStatus(`当前展示 ${filtered.length} 条（总 ${rows.length} 条）`);
-
-        box.querySelectorAll("button[data-act]").forEach((btn) => {
-          btn.addEventListener("click", (ev) => {
-            ev.preventDefault();
-            const url = btn.getAttribute("data-url");
-            const act = btn.getAttribute("data-act");
-            if (!url) return;
-            if (act === "bookmark") {
-              if (bookmarked.has(url)) bookmarked.delete(url); else bookmarked.add(url);
-            } else if (act === "ignore") {
-              if (ignored.has(url)) ignored.delete(url); else ignored.add(url);
-            }
-            savePrefs();
-            renderTop3(rows.slice(0, 3));
-            renderNews();
-          });
-        });
-      }
-
-      function renderSummary(data) {
-        latestSummary = data || { actions: [] };
-        const mode = document.getElementById("summaryMode");
-        mode.textContent = data.used_ai ? "DeepSeek生成" : "本地降级";
-        mode.style.color = data.used_ai ? "#8de9b1" : "#ffd580";
-        document.getElementById("summaryOverview").textContent = data.overview || "暂无总结";
-
-        const trends = document.getElementById("summaryTrends");
-        const actions = document.getElementById("summaryActions");
-        trends.innerHTML = "";
-        actions.innerHTML = "";
-        (data.trends || []).slice(0, 3).forEach((t, idx) => {
-          const li = document.createElement("li");
-          li.className = "summary-point";
-          const chip = trendChip(t);
-          li.innerHTML = `
-            <span class="summary-dot c${(idx % 3) + 1}"></span>
-            <span>${esc(t)}</span>
-            <span class="trend-chip ${chip.cls}">${chip.text}</span>
-          `;
-          trends.appendChild(li);
-        });
-        (data.actions || []).forEach((a) => {
-          const li = document.createElement("li");
-          li.textContent = a;
-          actions.appendChild(li);
-        });
-        renderMetrics(filterRows());
-      }
-
-      async function fetchNews() {
-        const newsRes = await fetch("/api/news?limit=200");
-        const newsData = await newsRes.json();
-        rows = newsData.items || [];
-        const topRes = await fetch("/api/daily/latest");
-        const topData = await topRes.json();
-        renderTop3(topData.top3 || []);
-        renderNews();
-        await fetchSummary(false);
-      }
-
-      function bindTopicPills() {
-        document.querySelectorAll("#topicPills .topic-pill").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            activeTopic = btn.getAttribute("data-topic") || "all";
-            document.querySelectorAll("#topicPills .topic-pill").forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
-            renderNews();
-          });
-        });
-      }
-
-      async function fetchSummary(force) {
-        const res = await fetch(`/api/summary?force=${force ? "true" : "false"}`);
-        const data = await res.json();
-        renderSummary(data);
-      }
-
-      async function syncNow() {
-        setStatus("正在同步到 Notion，请稍候...");
-        const res = await fetch("/api/sync?dry_run=false", { method: "POST" });
-        const data = await res.json();
-        setStatus(`同步完成：selected=${data.stats?.selected ?? 0}, created=${data.stats?.created ?? 0}, updated=${data.stats?.updated ?? 0}`);
-        await fetchNews();
-      }
-
-      async function refreshSummaryNow() {
-        setStatus("正在调用AI生成总结...");
-        await fetchSummary(true);
-        setStatus("AI总结已更新");
-      }
-
-      document.getElementById("syncBtn").addEventListener("click", syncNow);
-      document.getElementById("summaryBtn").addEventListener("click", refreshSummaryNow);
-      document.getElementById("refreshBtn").addEventListener("click", fetchNews);
-      document.getElementById("q").addEventListener("input", renderNews);
-      bindTopicPills();
-      fetchNews().catch((e) => setStatus(`加载失败: ${e.message}`));
-    </script>
-  </body>
-  </html>
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Bioradar AI Dashboard</title>
-    <style>
-      :root {
-        --bg: #eef3ff;
-        --bg-2: #e8efff;
-        --card: rgba(255, 255, 255, 0.84);
+        --bg-1: #eef3ff;
+        --bg-2: #e7efff;
+        --card: rgba(255, 255, 255, 0.86);
         --card-strong: rgba(255, 255, 255, 0.94);
-        --text: #15213b;
-        --muted: #69799c;
-        --line: rgba(95, 115, 165, 0.14);
-        --shadow: 0 12px 30px rgba(64, 82, 130, 0.14);
-        --brand: #3b73ff;
+        --line: rgba(75, 102, 168, 0.14);
+        --text: #14213d;
+        --muted: #687aa3;
+        --brand: #2f6dff;
         --ok: #16a34a;
         --warn: #f97316;
         --danger: #e11d48;
+        --shadow: 0 12px 28px rgba(58, 79, 132, 0.14);
+        --radius: 16px;
       }
 
       * { box-sizing: border-box; }
@@ -678,210 +26,277 @@
         margin: 0;
         color: var(--text);
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
-        background:
-          radial-gradient(900px 520px at 100% 0%, rgba(99, 132, 255, 0.18), transparent 58%),
-          radial-gradient(840px 500px at 0% 100%, rgba(108, 190, 255, 0.16), transparent 60%),
-          linear-gradient(180deg, var(--bg), var(--bg-2));
+        line-height: 1.68;
+        letter-spacing: 0.12px;
         min-height: 100vh;
+        background:
+          radial-gradient(920px 500px at 100% 0%, rgba(70, 120, 255, 0.18), transparent 56%),
+          radial-gradient(900px 520px at 0% 100%, rgba(90, 180, 255, 0.14), transparent 60%),
+          linear-gradient(180deg, var(--bg-1), var(--bg-2));
       }
 
-      .app-shell {
-        max-width: 1240px;
+      .app {
+        max-width: 1260px;
         margin: 20px auto;
         padding: 0 16px 24px;
       }
 
+      .window-bar,
+      .toolbar,
+      .card,
+      .signal-card,
+      .meta-box {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
       .window-bar {
         display: flex;
         align-items: center;
         gap: 8px;
-        border: 1px solid var(--line);
-        border-radius: 18px;
-        background: var(--card);
         padding: 10px 14px;
-        box-shadow: var(--shadow);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
       }
       .dot { width: 10px; height: 10px; border-radius: 50%; }
       .dot.red { background: #ff5f57; }
       .dot.yellow { background: #ffbd2f; }
       .dot.green { background: #28c840; }
-      .window-title { margin-left: 6px; color: var(--muted); font-size: 12px; }
+      .title-hint { margin-left: 8px; color: var(--muted); font-size: 12px; }
 
       h1 {
-        margin: 14px 0 10px;
+        margin: 14px 0 8px;
         font-size: 28px;
-        letter-spacing: 0.2px;
+        letter-spacing: 0.24px;
+      }
+
+      .meta-box {
+        margin-bottom: 10px;
+        padding: 12px 14px;
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
       }
 
       .toolbar {
+        margin-bottom: 12px;
+        padding: 12px;
         display: flex;
-        flex-wrap: wrap;
         gap: 8px;
-        margin-bottom: 6px;
-        padding: 10px;
-        border-radius: 18px;
-        border: 1px solid var(--line);
-        background: var(--card);
-        box-shadow: var(--shadow);
+        flex-wrap: wrap;
+        align-items: center;
         position: sticky;
         top: 10px;
-        z-index: 10;
+        z-index: 20;
       }
 
-      button, input {
+      button,
+      input,
+      select {
         border: 1px solid var(--line);
         border-radius: 12px;
-        padding: 9px 12px;
-        background: rgba(255, 255, 255, 0.85);
+        padding: 8px 11px;
+        background: rgba(255, 255, 255, 0.9);
         color: var(--text);
       }
-      button { cursor: pointer; transition: all 140ms ease; }
-      button:hover { border-color: rgba(59, 115, 255, 0.42); background: #f5f8ff; }
+      button { cursor: pointer; transition: 140ms ease; }
+      button:hover { border-color: rgba(47, 109, 255, 0.45); background: #f6f8ff; }
       input { min-width: 230px; }
-      input::placeholder { color: #8b97b5; }
+      #status { margin: 8px 2px 12px; color: var(--muted); font-size: 13px; }
 
-      .muted { color: var(--muted); font-size: 13px; }
-      #status { margin: 6px 2px 12px; color: var(--muted); }
-
-      .card-grid {
+      .decision-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+        gap: 18px;
       }
-      @media (max-width: 900px) {
-        .card-grid { grid-template-columns: 1fr; }
+      @media (max-width: 920px) {
+        .decision-grid { grid-template-columns: 1fr; }
       }
 
-      .card {
-        border-radius: 18px;
-        border: 1px solid var(--line);
-        background: var(--card);
-        box-shadow: var(--shadow);
-        padding: 16px;
+      .card { padding: 20px; }
+      .wide { grid-column: 1 / span 2; }
+      @media (max-width: 920px) {
+        .wide { grid-column: auto; }
       }
-      .card-title {
+
+      .card h3 {
         margin: 0 0 10px;
         font-size: 17px;
+        letter-spacing: 0.2px;
         display: flex;
         align-items: center;
         gap: 8px;
       }
-      .card strong { font-weight: 650; }
 
-      .big-card { min-height: 184px; }
       .focus-card {
-        min-height: 184px;
-        background:
-          linear-gradient(150deg, rgba(255, 236, 203, 0.8), rgba(255, 250, 238, 0.82));
-        border-color: rgba(252, 176, 64, 0.25);
+        background: linear-gradient(145deg, rgba(255, 242, 214, 0.94), rgba(255, 252, 246, 0.98));
+        border-color: rgba(249, 172, 65, 0.3);
+        box-shadow: 0 14px 30px rgba(196, 145, 63, 0.14);
       }
-      .mini-card { min-height: 150px; }
-      .wide-card { grid-column: 1 / span 2; }
-      @media (max-width: 900px) {
-        .wide-card { grid-column: auto; }
+      .focus-title {
+        margin: 0 0 6px;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.34;
       }
+      .focus-sub { font-size: 14px; color: #7e5d1f; }
 
-      .trend-list {
+      .list-flat {
         list-style: none;
         margin: 0;
         padding: 0;
         display: grid;
         gap: 8px;
       }
-      .trend-item {
-        padding: 8px 10px;
-        border-radius: 12px;
+      .list-flat li {
         background: var(--card-strong);
-        border: 1px solid rgba(95, 115, 165, 0.1);
+        border: 1px solid rgba(75, 102, 168, 0.1);
+        border-radius: 12px;
+        padding: 10px 12px;
         font-size: 14px;
+        line-height: 1.72;
       }
-
-      .focus-title {
-        font-size: 20px;
-        line-height: 1.35;
-        margin: 4px 0 8px;
-      }
-      .focus-sub { color: #7a5a20; font-size: 14px; }
-
-      .heat-wrap {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 14px;
-      }
-      .heat-num {
-        font-size: 42px;
-        line-height: 1;
-        font-weight: 700;
-      }
-      .heat-up { color: var(--ok); }
-      .heat-down { color: var(--danger); }
-      .spark {
-        width: 120px;
-        height: 42px;
-        border-radius: 10px;
-        background: rgba(59, 115, 255, 0.08);
-        border: 1px solid rgba(59, 115, 255, 0.16);
-      }
-
-      .risk-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        border-radius: 999px;
-        padding: 4px 10px;
-        font-size: 12px;
-        border: 1px solid rgba(225, 29, 72, 0.2);
-        color: #ad1640;
-        background: rgba(225, 29, 72, 0.1);
-      }
-      .opp-badge {
-        border-color: rgba(22, 163, 74, 0.2);
-        color: #0f7a37;
-        background: rgba(22, 163, 74, 0.1);
-      }
-
-      .action-list {
-        margin: 0;
-        padding-left: 18px;
-        display: grid;
-        gap: 8px;
-      }
-      .action-list li { font-size: 14px; }
-
-      .section-head {
-        margin-top: 14px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-      }
-      .topic-pills {
+      .keyword-row {
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
       }
+      .keyword-chip {
+        font-size: 12px;
+        border-radius: 999px;
+        padding: 4px 10px;
+        border: 1px solid rgba(47, 109, 255, 0.24);
+        background: rgba(47, 109, 255, 0.09);
+        color: #1f51cf;
+      }
+
+      details {
+        border-radius: 12px;
+        margin-top: 8px;
+      }
+      details > summary {
+        list-style: none;
+        cursor: pointer;
+        color: var(--brand);
+        font-size: 13px;
+      }
+      details > summary::-webkit-details-marker { display: none; }
+      .collapse-body {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.74;
+      }
+
+      .heat {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .heat-value { font-size: 42px; font-weight: 700; line-height: 1; }
+      .up { color: var(--ok); }
+      .down { color: var(--danger); }
+      .spark {
+        width: 130px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid rgba(47, 109, 255, 0.2);
+        background: rgba(47, 109, 255, 0.08);
+      }
+      .time-card {
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(246, 250, 255, 0.94));
+      }
+      .time-date {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        color: #284575;
+      }
+      .time-clock {
+        margin-top: 6px;
+        font-size: 46px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        line-height: 1.12;
+        color: #10213f;
+        font-variant-numeric: tabular-nums;
+      }
+      .time-meta {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .risk-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .risk-box {
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--card-strong);
+        padding: 10px 12px;
+      }
+      .risk-box h4 { margin: 0 0 6px; font-size: 13px; }
+      .risk-box ul { margin: 0; padding-left: 17px; }
+      .risk-box li { margin: 5px 0; font-size: 13px; line-height: 1.72; }
+      .danger-box h4 { color: #ad1640; }
+      .oppo-box h4 { color: #0f7a37; }
+
+      .action-list { margin: 0; padding-left: 18px; display: grid; gap: 10px; }
+      .action-item {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .action-main {
+        font-size: 14px;
+        line-height: 1.72;
+      }
+      .owner-tag {
+        font-size: 11px;
+        border-radius: 999px;
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.84);
+      }
+
+      .signals-head {
+        margin-top: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .signals-head h3 { margin: 0; }
+      .topic-pills { display: flex; gap: 6px; flex-wrap: wrap; }
       .topic-pill {
         font-size: 12px;
         border-radius: 999px;
         padding: 4px 10px;
         border: 1px solid var(--line);
-        background: rgba(255, 255, 255, 0.85);
+        background: rgba(255, 255, 255, 0.9);
       }
       .topic-pill.active {
-        border-color: rgba(59, 115, 255, 0.58);
-        box-shadow: 0 0 0 1px rgba(59, 115, 255, 0.18) inset;
+        border-color: rgba(47, 109, 255, 0.55);
+        box-shadow: 0 0 0 1px rgba(47, 109, 255, 0.18) inset;
       }
 
       .signal-grid {
-        margin-top: 10px;
+        margin-top: 12px;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        gap: 14px;
       }
-      @media (min-width: 1180px) {
+      @media (min-width: 1160px) {
         .signal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       }
       @media (max-width: 760px) {
@@ -889,13 +304,16 @@
       }
 
       .signal-card {
-        border-radius: 16px;
-        border: 1px solid var(--line);
-        background: var(--card-strong);
-        box-shadow: var(--shadow);
-        padding: 12px;
+        padding: 16px;
         display: grid;
-        gap: 8px;
+        gap: 10px;
+        background: var(--card-strong);
+        transition: transform 180ms ease, box-shadow 180ms ease;
+      }
+      .signal-card:hover,
+      .signal-card:focus-within {
+        transform: translateY(-1px);
+        box-shadow: 0 16px 30px rgba(58, 79, 132, 0.16);
       }
       .signal-title {
         margin: 0;
@@ -907,21 +325,24 @@
         text-decoration: none;
       }
       .signal-title a:hover { color: var(--brand); }
-      .signal-one-line {
-        font-size: 13px;
+      .summary-one {
+        margin: 0;
         color: var(--muted);
+        font-size: 13px;
+        line-height: 1.72;
         display: -webkit-box;
-        -webkit-line-clamp: 1;
+        -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
-      .signal-foot {
+
+      .signal-meta {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 8px;
       }
-      .left-tags { display: flex; gap: 6px; align-items: center; }
+      .tags { display: flex; gap: 6px; flex-wrap: wrap; }
       .tag {
         font-size: 12px;
         border-radius: 999px;
@@ -930,701 +351,155 @@
       }
       .topic-business { background: rgba(249, 115, 22, 0.12); color: #a34c11; }
       .topic-model { background: rgba(22, 163, 74, 0.12); color: #0f7a37; }
-      .topic-product { background: rgba(59, 115, 255, 0.12); color: #2255d6; }
-      .topic-policy { background: rgba(139, 92, 246, 0.12); color: #6b42c8; }
+      .topic-product { background: rgba(47, 109, 255, 0.12); color: #1f51cf; }
+      .topic-policy { background: rgba(139, 92, 246, 0.12); color: #6838ce; }
       .topic-general { background: rgba(100, 116, 139, 0.12); color: #475569; }
-      .impact-high { color: #9f1239; background: rgba(225, 29, 72, 0.11); }
-      .impact-mid { color: #1d4ed8; background: rgba(37, 99, 235, 0.11); }
-      .impact-low { color: #4b5563; background: rgba(107, 114, 128, 0.11); }
+      .impact-high { background: rgba(225, 29, 72, 0.12); color: #9f1239; }
+      .impact-mid { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+      .impact-low { background: rgba(107, 114, 128, 0.12); color: #4b5563; }
 
-      .card-actions { display: flex; gap: 6px; }
-      .mini-btn {
-        padding: 4px 8px;
-        border-radius: 10px;
+      .mini-actions { display: flex; gap: 6px; }
+      .mini-btn { font-size: 12px; padding: 4px 8px; border-radius: 10px; }
+
+      .signal-extra {
+        margin-top: 2px;
         font-size: 12px;
       }
+      .signal-reveal {
+        overflow: hidden;
+        max-height: 0;
+        opacity: 0;
+        transform: translateY(-4px);
+        transition: max-height 240ms ease, opacity 200ms ease, transform 220ms ease;
+      }
+      .signal-card:hover .signal-reveal,
+      .signal-card:focus-within .signal-reveal {
+        max-height: 180px;
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .load-wrap {
+        margin-top: 14px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .secondary {
+        margin-top: 18px;
+      }
+      .secondary summary {
+        font-weight: 600;
+        color: var(--text);
+      }
+      .drawer-grid {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .drawer-grid { grid-template-columns: 1fr; }
+      }
+      .drawer-panel {
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--card-strong);
+        padding: 12px;
+      }
+      .drawer-panel h4 { margin: 0 0 8px; font-size: 14px; }
+      .muted { color: var(--muted); }
+      a { color: var(--brand); }
     </style>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="app">
       <div class="window-bar">
         <span class="dot red"></span>
         <span class="dot yellow"></span>
         <span class="dot green"></span>
-        <span class="window-title">Bioradar · AI Signals</span>
+        <span class="title-hint">Bioradar · Decision-first Dashboard</span>
       </div>
 
-      <h1>AI 前沿信号面板</h1>
+      <h1>Bioradar AI 决策看板</h1>
+
+      <div id="metaBox" class="meta-box">
+        <span id="metaDate">日期：-</span>
+        <span id="metaGenerated">总结时间：-</span>
+        <span id="metaSnapshot">快照：-</span>
+      </div>
 
       <div class="toolbar">
-        <button id="syncBtn">一键同步到 Notion</button>
-        <button id="summaryBtn">生成AI总结</button>
-        <button id="refreshBtn">刷新列表</button>
-        <input id="q" placeholder="按标题搜索信号" />
+        <button id="syncBtn">同步到 Notion</button>
+        <button id="summaryBtn">生成总结</button>
+        <button id="refreshBtn">刷新数据</button>
+        <input id="q" placeholder="搜索信号标题" />
+        <select id="sortMode">
+          <option value="impact">按影响优先</option>
+          <option value="time">按时间优先</option>
+        </select>
       </div>
       <div id="status">准备就绪</div>
 
-      <div class="card-grid">
-        <section class="card big-card">
-          <h3 class="card-title">🧠 今日AI趋势 <span id="summaryMode" class="muted"></span></h3>
-          <ul id="trendList" class="trend-list"></ul>
-        </section>
+      <section class="decision-grid">
+        <article class="card">
+          <h3>今日趋势 <span id="summaryMode" class="muted"></span></h3>
+          <div id="heroOverview" class="muted" style="margin-bottom:8px;"></div>
+          <div id="heroTrends" class="keyword-row"></div>
+          <details id="panelEvidence">
+            <summary>查看依据</summary>
+            <div id="evidenceBody" class="collapse-body">暂无依据</div>
+          </details>
+        </article>
 
-        <section class="card focus-card">
-          <h3 class="card-title">🔥 今日最重要</h3>
-          <div id="mostImportantTitle" class="focus-title">暂无重点信号</div>
-          <div id="mostImportantDesc" class="focus-sub">同步后将自动提炼今日视觉C位。</div>
-        </section>
+        <article class="card focus-card">
+          <h3>今日最重要</h3>
+          <p id="focusTitle" class="focus-title">暂无关键事件</p>
+          <div id="focusImpact" class="focus-sub">等待加载</div>
+          <details id="panelFocusDetails">
+            <summary>查看详情</summary>
+            <div id="focusDetailsBody" class="collapse-body">暂无详情</div>
+          </details>
+        </article>
 
-        <section class="card mini-card">
-          <h3 class="card-title">📊 今日AI热度</h3>
-          <div class="heat-wrap">
-            <div>
-              <div id="heatValue" class="heat-num">0</div>
-              <div id="heatDelta" class="muted">较上次 0%</div>
+        <article class="card time-card">
+          <h3>时间</h3>
+          <div id="timeDate" class="time-date">0000年00月00日</div>
+          <div id="timeClock" class="time-clock">00:00:00</div>
+          <div id="timeMeta" class="time-meta">星期一</div>
+        </article>
+
+        <article class="card">
+          <h3>风险 / 机会</h3>
+          <div class="risk-grid">
+            <div class="risk-box danger-box">
+              <h4>风险</h4>
+              <ul id="riskList"></ul>
             </div>
-            <svg id="heatSpark" class="spark" viewBox="0 0 120 42" preserveAspectRatio="none"></svg>
+            <div class="risk-box oppo-box">
+              <h4>机会</h4>
+              <ul id="opportunityList"></ul>
+            </div>
           </div>
-        </section>
+          <details id="panelRiskSignals">
+            <summary>查看相关信号</summary>
+            <div id="riskSignalsBody" class="collapse-body">暂无相关信号</div>
+          </details>
+        </article>
 
-        <section class="card mini-card">
-          <h3 class="card-title">⚠ 风险 / 机会</h3>
-          <span id="riskType" class="risk-badge">风险信号</span>
-          <div id="riskText" style="margin-top:8px;font-size:14px;line-height:1.5;">暂无风险与机会判断。</div>
-        </section>
-
-        <section class="card wide-card">
-          <h3 class="card-title">🎯 行动建议</h3>
+        <article class="card wide">
+          <h3>行动建议</h3>
           <ul id="actionList" class="action-list"></ul>
-        </section>
-      </div>
+          <details id="panelActionRationale">
+            <summary>查看建议来源</summary>
+            <div id="actionRationaleBody" class="collapse-body">暂无来源</div>
+          </details>
+        </article>
+      </section>
 
-      <div class="section-head">
-        <h3 style="margin:0;">🧭 信号卡</h3>
-        <div id="topicPills" class="topic-pills">
-          <button class="topic-pill active" data-topic="all">全部</button>
-          <button class="topic-pill" data-topic="business">商业</button>
-          <button class="topic-pill" data-topic="model">模型</button>
-          <button class="topic-pill" data-topic="product">产品</button>
-          <button class="topic-pill" data-topic="policy">政策</button>
-        </div>
-      </div>
-      <div id="news" class="signal-grid"></div>
-    </div>
-
-    <script>
-      let rows = [];
-      let latestSummary = { trends: [], actions: [], used_ai: false };
-      let latestTop3 = [];
-      let activeTopic = "all";
-
-      const BOOKMARK_KEY = "bioradar_bookmarked_urls";
-      const IGNORE_KEY = "bioradar_ignored_urls";
-      const HEAT_KEY = "bioradar_last_heat";
-      let bookmarked = new Set(JSON.parse(localStorage.getItem(BOOKMARK_KEY) || "[]"));
-      let ignored = new Set(JSON.parse(localStorage.getItem(IGNORE_KEY) || "[]"));
-
-      function esc(v) {
-        return String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
-      }
-
-      function setStatus(msg) {
-        document.getElementById("status").textContent = msg;
-      }
-
-      function savePrefs() {
-        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(Array.from(bookmarked)));
-        localStorage.setItem(IGNORE_KEY, JSON.stringify(Array.from(ignored)));
-      }
-
-      function shortText(text, maxLen = 60) {
-        const raw = String(text || "").trim();
-        if (!raw) return "暂无摘要";
-        return raw.length > maxLen ? `${raw.slice(0, maxLen)}...` : raw;
-      }
-
-      function scoreNumber(v) {
-        const n = Number(v || 0);
-        return Number.isFinite(n) ? n : 0;
-      }
-
-      function topicInfo(row) {
-        const text = `${row.title || ""} ${row.summary || ""}`.toLowerCase();
-        if (/(融资|估值|商业|revenue|fund|市场|token)/.test(text)) return { key: "business", name: "商业", cls: "topic-business" };
-        if (/(模型|llm|gpt|benchmark|发布|开源模型|deepseek|glm|claude)/.test(text)) return { key: "model", name: "模型", cls: "topic-model" };
-        if (/(产品|copilot|应用|workflow|agent|智能体|体验)/.test(text)) return { key: "product", name: "产品", cls: "topic-product" };
-        if (/(监管|政策|合规|隐私|数据安全|法案)/.test(text)) return { key: "policy", name: "政策", cls: "topic-policy" };
-        return { key: "general", name: "其他", cls: "topic-general" };
-      }
-
-      function impactInfo(impactText) {
-        const txt = String(impactText || "");
-        if (txt.includes("高")) return { text: "🔥高影响", cls: "impact-high" };
-        if (txt.includes("中")) return { text: "⚡中影响", cls: "impact-mid" };
-        return { text: "·低影响", cls: "impact-low" };
-      }
-
-      function filterRows() {
-        const query = document.getElementById("q").value.toLowerCase().trim();
-        const topic = activeTopic === "all" ? "" : activeTopic;
-        return rows
-          .filter((r) => !query || String(r.title || "").toLowerCase().includes(query))
-          .filter((r) => !topic || topicInfo(r).key === topic)
-          .filter((r) => !ignored.has(r.url))
-          .sort((a, b) => scoreNumber(b.score) - scoreNumber(a.score));
-      }
-
-      function drawSparkline(list) {
-        const svg = document.getElementById("heatSpark");
-        const data = list.slice(0, 7).map((r) => Math.max(0, Math.min(100, scoreNumber(r.score))));
-        while (data.length < 7) data.push(0);
-        const max = Math.max(10, ...data);
-        const min = Math.min(...data);
-        const spread = Math.max(8, max - min);
-        const points = data.map((v, i) => {
-          const x = (i / (data.length - 1)) * 120;
-          const y = 38 - ((v - min) / spread) * 30;
-          return `${x},${y}`;
-        }).join(" ");
-        svg.innerHTML = `
-          <polyline points="${points}" fill="none" stroke="#3b73ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></polyline>
-        `;
-      }
-
-      function computeHeat(list) {
-        if (!list.length) return 0;
-        const avgScore = list.reduce((s, r) => s + scoreNumber(r.score), 0) / list.length;
-        const highCount = list.filter((r) => String(r.impact || "").includes("高")).length;
-        const topicCount = new Set(list.map((r) => topicInfo(r).key)).size;
-        const raw = avgScore * 0.72 + highCount * 7 + topicCount * 4;
-        return Math.max(0, Math.min(100, Math.round(raw)));
-      }
-
-      function renderTrendCard() {
-        const box = document.getElementById("trendList");
-        box.innerHTML = "";
-        const trends = (latestSummary.trends || []).slice(0, 3);
-        if (!trends.length) {
-          ["AI + Token 开始进入商业场景", "开源模型逼近闭源", "多模态持续落地"].forEach((t) => {
-            const li = document.createElement("li");
-            li.className = "trend-item";
-            li.textContent = t;
-            box.appendChild(li);
-          });
-          return;
-        }
-        trends.forEach((t) => {
-          const li = document.createElement("li");
-          li.className = "trend-item";
-          li.textContent = t;
-          box.appendChild(li);
-        });
-      }
-
-      function mostImportantHint(row) {
-        const topic = topicInfo(row).key;
-        if (topic === "model") return "可能改变模型与应用迭代速度";
-        if (topic === "business") return "可能重塑商业化与开发者生态";
-        if (topic === "policy") return "可能影响合规边界与落地节奏";
-        if (topic === "product") return "可能影响产品交互与工作流范式";
-        return "可能影响近期行业关注重心";
-      }
-
-      function renderMostImportant(filtered) {
-        const target = latestTop3[0] || filtered[0];
-        const titleEl = document.getElementById("mostImportantTitle");
-        const descEl = document.getElementById("mostImportantDesc");
-        if (!target) {
-          titleEl.textContent = "暂无重点信号";
-          descEl.textContent = "同步后将自动提炼今日视觉C位。";
-          return;
-        }
-        titleEl.innerHTML = `<a href="${esc(target.url)}" target="_blank" style="text-decoration:none;color:inherit;">${esc(shortText(target.title, 40))}</a>`;
-        descEl.textContent = mostImportantHint(target);
-      }
-
-      function renderHeatCard(filtered) {
-        const heat = computeHeat(filtered);
-        const oldHeat = Number(localStorage.getItem(HEAT_KEY) || "0");
-        const delta = oldHeat === 0 ? 0 : Math.round(((heat - oldHeat) / Math.max(1, oldHeat)) * 100);
-        localStorage.setItem(HEAT_KEY, String(heat));
-
-        const heatValue = document.getElementById("heatValue");
-        const heatDelta = document.getElementById("heatDelta");
-        heatValue.textContent = String(heat);
-        heatDelta.textContent = `较上次 ${delta >= 0 ? "+" : ""}${delta}%`;
-        heatDelta.className = delta >= 0 ? "muted heat-up" : "muted heat-down";
-        drawSparkline(filtered);
-      }
-
-      function deriveRiskText() {
-        const trends = (latestSummary.trends || []).join(" ");
-        const textPool = `${trends} ${(rows || []).slice(0, 6).map((r) => `${r.title} ${r.summary || ""}`).join(" ")}`.toLowerCase();
-        const riskType = document.getElementById("riskType");
-        const riskText = document.getElementById("riskText");
-
-        if (/(隐私|数据|合规|监管|法案|安全争议)/.test(textPool)) {
-          riskType.textContent = "风险信号";
-          riskType.className = "risk-badge";
-          riskText.textContent = "数据隐私与合规争议升温，建议在产品规划里提前准备审计与权限边界。";
-          return;
-        }
-
-        riskType.textContent = "机会信号";
-        riskType.className = "risk-badge opp-badge";
-        riskText.textContent = "开源模型与行业应用持续推进，适合优先验证低成本替代与场景落地机会。";
-      }
-
-      function renderActions() {
-        const list = document.getElementById("actionList");
-        list.innerHTML = "";
-        const actions = (latestSummary.actions || []).slice(0, 3);
-        const fallback = ["关注开源模型替代机会", "跟踪 AI + 行业场景落地", "观察隐私与合规变动"];
-        (actions.length ? actions : fallback).forEach((a) => {
-          const li = document.createElement("li");
-          li.textContent = a;
-          list.appendChild(li);
-        });
-      }
-
-      function renderSignalCards() {
-        const filtered = filterRows();
-        const box = document.getElementById("news");
-        box.innerHTML = "";
-
-        filtered.forEach((r) => {
-          const card = document.createElement("article");
-          card.className = "signal-card";
-          const topic = topicInfo(r);
-          const impact = impactInfo(r.impact);
-          const isBookmarked = bookmarked.has(r.url);
-          const isIgnored = ignored.has(r.url);
-
-          card.innerHTML = `
-            <h4 class="signal-title"><a href="${esc(r.url)}" target="_blank">${esc(shortText(r.title, 52))}</a></h4>
-            <div class="signal-one-line">👉 ${esc(shortText(r.summary, 42))}</div>
-            <div class="signal-foot">
-              <div class="left-tags">
-                <span class="tag ${topic.cls}">${topic.name}</span>
-                <span class="tag ${impact.cls}">${impact.text}</span>
-              </div>
-              <div class="card-actions">
-                <button class="mini-btn" data-act="bookmark" data-url="${esc(r.url)}">${isBookmarked ? "取消收藏" : "收藏"}</button>
-                <button class="mini-btn" data-act="ignore" data-url="${esc(r.url)}">${isIgnored ? "取消忽略" : "忽略"}</button>
-              </div>
-            </div>
-          `;
-          box.appendChild(card);
-        });
-
-        setStatus(`当前展示 ${filtered.length} 条信号（总 ${rows.length} 条）`);
-
-        box.querySelectorAll("button[data-act]").forEach((btn) => {
-          btn.addEventListener("click", (ev) => {
-            ev.preventDefault();
-            const url = btn.getAttribute("data-url");
-            const act = btn.getAttribute("data-act");
-            if (!url) return;
-            if (act === "bookmark") {
-              if (bookmarked.has(url)) bookmarked.delete(url); else bookmarked.add(url);
-            } else if (act === "ignore") {
-              if (ignored.has(url)) ignored.delete(url); else ignored.add(url);
-            }
-            savePrefs();
-            renderAllCards();
-          });
-        });
-      }
-
-      function renderAllCards() {
-        const filtered = filterRows();
-        renderTrendCard();
-        renderMostImportant(filtered);
-        renderHeatCard(filtered);
-        deriveRiskText();
-        renderActions();
-        renderSignalCards();
-      }
-
-      function renderSummary(data) {
-        latestSummary = data || { trends: [], actions: [], used_ai: false };
-        const mode = document.getElementById("summaryMode");
-        mode.textContent = data?.used_ai ? "DeepSeek 生成" : "本地降级";
-        mode.style.color = data?.used_ai ? "#0f7a37" : "#a66315";
-        renderAllCards();
-      }
-
-      function bindTopicPills() {
-        document.querySelectorAll("#topicPills .topic-pill").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            activeTopic = btn.getAttribute("data-topic") || "all";
-            document.querySelectorAll("#topicPills .topic-pill").forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
-            renderAllCards();
-          });
-        });
-      }
-
-      async function fetchSummary(force) {
-        const res = await fetch(`/api/summary?force=${force ? "true" : "false"}`);
-        const data = await res.json();
-        renderSummary(data);
-      }
-
-      async function fetchNews() {
-        const newsRes = await fetch("/api/news?limit=200");
-        const newsData = await newsRes.json();
-        rows = newsData.items || [];
-
-        const topRes = await fetch("/api/daily/latest");
-        const topData = await topRes.json();
-        latestTop3 = topData.top3 || [];
-
-        renderAllCards();
-        await fetchSummary(false);
-      }
-
-      async function syncNow() {
-        setStatus("正在同步到 Notion，请稍候...");
-        const res = await fetch("/api/sync?dry_run=false", { method: "POST" });
-        const data = await res.json();
-        setStatus(`同步完成：selected=${data.stats?.selected ?? 0}, created=${data.stats?.created ?? 0}, updated=${data.stats?.updated ?? 0}`);
-        await fetchNews();
-      }
-
-      async function refreshSummaryNow() {
-        setStatus("正在调用AI生成总结...");
-        await fetchSummary(true);
-        setStatus("AI总结已更新");
-      }
-
-      document.getElementById("syncBtn").addEventListener("click", syncNow);
-      document.getElementById("summaryBtn").addEventListener("click", refreshSummaryNow);
-      document.getElementById("refreshBtn").addEventListener("click", fetchNews);
-      document.getElementById("q").addEventListener("input", renderAllCards);
-      bindTopicPills();
-      fetchNews().catch((e) => setStatus(`加载失败: ${e.message}`));
-    </script>
-  </body>
-</html>
-<!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI 前沿可视化面板</title>
-    <style>
-      :root {
-        --bg-1: #0f1118;
-        --bg-2: #1a1f2f;
-        --glass: rgba(255, 255, 255, 0.08);
-        --glass-strong: rgba(255, 255, 255, 0.12);
-        --stroke: rgba(255, 255, 255, 0.18);
-        --text: #eaf0ff;
-        --muted: #9aa6c3;
-        --brand: #80b3ff;
-        --ok: #55d68d;
-        --danger: #ff8a8a;
-        --warn: #ffd084;
-      }
-
-      * { box-sizing: border-box; }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif;
-        margin: 0;
-        min-height: 100vh;
-        color: var(--text);
-        background:
-          radial-gradient(1100px 600px at 85% -10%, rgba(120, 90, 255, 0.35), transparent 60%),
-          radial-gradient(900px 550px at -10% 20%, rgba(42, 160, 255, 0.28), transparent 55%),
-          linear-gradient(135deg, var(--bg-1), var(--bg-2));
-      }
-
-      .app-shell {
-        max-width: 1380px;
-        margin: 24px auto;
-        padding: 0 16px 24px;
-      }
-      .window-bar {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 16px;
-        margin-bottom: 10px;
-        border: 1px solid var(--stroke);
-        border-radius: 16px;
-        background: var(--glass);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
-      }
-      .dot { width: 12px; height: 12px; border-radius: 50%; }
-      .dot.red { background: #ff5f57; }
-      .dot.yellow { background: #ffbd2f; }
-      .dot.green { background: #28c840; }
-      .window-title { margin-left: 8px; font-size: 13px; color: var(--muted); }
-
-      h1 { margin: 8px 0 14px; font-size: 30px; letter-spacing: 0.2px; }
-
-      .toolbar {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-        padding: 12px;
-        border: 1px solid var(--stroke);
-        border-radius: 16px;
-        background: var(--glass);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        position: sticky;
-        top: 10px;
-        z-index: 12;
-      }
-      button, input, select {
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 10px;
-        padding: 9px 12px;
-        background: rgba(255, 255, 255, 0.08);
-        color: var(--text);
-      }
-      input::placeholder { color: #a7b3cf; }
-      select option { color: #111; }
-      button { cursor: pointer; transition: all 160ms ease; }
-      button:hover { background: rgba(128, 179, 255, 0.2); border-color: rgba(128, 179, 255, 0.45); }
-      .btn-danger:hover { background: rgba(255, 138, 138, 0.2); border-color: rgba(255, 138, 138, 0.45); }
-
-      #status { font-size: 13px; color: var(--muted); margin: 6px 2px 12px; }
-      .metrics-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-        margin-bottom: 12px;
-      }
-      @media (max-width: 980px) {
-        .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      }
-      .metric-card {
-        border: 1px solid var(--stroke);
-        border-radius: 14px;
-        padding: 12px;
-        background: var(--glass);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-      }
-      .metric-title { color: var(--muted); font-size: 12px; }
-      .metric-value { font-size: 30px; font-weight: 700; margin-top: 4px; color: #ffd084; }
-      .metric-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-
-      .stage2-layout {
-        display: grid;
-        grid-template-columns: 1fr 340px;
-        gap: 12px;
-      }
-      @media (max-width: 1220px) {
-        .stage2-layout { grid-template-columns: 1fr; }
-      }
-
-      .glass-panel {
-        border: 1px solid var(--stroke);
-        border-radius: 16px;
-        padding: 14px;
-        background: var(--glass);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.24);
-      }
-      .glass-panel h3 { margin: 0 0 10px; }
-      .sticky { position: sticky; top: 92px; }
-      @media (max-width: 1220px) { .sticky { position: static; } }
-
-      .list { display: grid; grid-template-columns: 1fr; gap: 10px; }
-      .glass-item {
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 12px;
-        padding: 12px;
-        background: var(--glass-strong);
-        transition: transform 180ms ease, border-color 180ms ease;
-      }
-      .glass-item:hover { transform: translateY(-2px); border-color: rgba(128, 179, 255, 0.45); }
-
-      .item-head {
-        display: flex;
-        align-items: start;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      .item-main {
-        display: flex;
-        gap: 10px;
-        align-items: flex-start;
-      }
-      .item-actions { display: flex; gap: 6px; flex-shrink: 0; }
-      .mini-btn {
-        font-size: 12px;
-        padding: 4px 8px;
-        border-radius: 8px;
-        border: 1px solid rgba(255,255,255,0.25);
-        background: rgba(255,255,255,0.08);
-        color: var(--text);
-      }
-
-      .muted { color: var(--muted); font-size: 13px; margin-top: 4px; }
-      .score { font-weight: 700; color: var(--ok); }
-      .warn { color: var(--warn); }
-      .danger { color: var(--danger); }
-      a { color: var(--brand); text-decoration: none; }
-      a:hover { text-decoration: underline; }
-
-      .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-      .tag {
-        font-size: 12px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.2);
-        background: rgba(255,255,255,0.1);
-        color: #eaf0ff;
-      }
-      .tag.agent { background: rgba(106, 193, 255, 0.22); }
-      .tag.open-source { background: rgba(125, 227, 150, 0.22); }
-      .tag.model-release { background: rgba(255, 167, 102, 0.22); }
-      .tag.paper { background: rgba(185, 157, 255, 0.22); }
-      .tag.tooling { background: rgba(255, 227, 120, 0.22); }
-      .tag.bookmarked { background: rgba(255, 206, 102, 0.26); }
-
-      .score-wrap { margin-top: 8px; }
-      .score-track {
-        width: 100%;
-        height: 8px;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.15);
-        overflow: hidden;
-      }
-      .score-fill {
-        height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(90deg, #6ac1ff, #79e7b2);
-      }
-      .impact-badge {
-        font-size: 12px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.25);
-        display: inline-flex;
-        align-items: center;
-        white-space: nowrap;
-      }
-      .impact-high-badge { background: rgba(255, 177, 95, 0.22); color: #ffd084; }
-      .impact-mid-badge { background: rgba(106, 193, 255, 0.22); color: #b9dcff; }
-      .impact-low-badge { background: rgba(156, 166, 192, 0.22); color: #c7cfdf; }
-      .impact-row { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
-      .impact-label { width: 46px; font-size: 12px; color: var(--muted); }
-      .impact-track {
-        flex: 1;
-        height: 6px;
-        border-radius: 999px;
-        background: rgba(255,255,255,0.12);
-        overflow: hidden;
-      }
-      .impact-fill { height: 100%; border-radius: 999px; }
-      .impact-high { background: linear-gradient(90deg, #ffb15f, #ff7d7d); }
-      .impact-mid { background: linear-gradient(90deg, #79e7b2, #63b5ff); }
-      .impact-low { background: linear-gradient(90deg, #9ca6c0, #7b87a8); }
-
-      .summary-list { margin: 0; padding-left: 18px; }
-      .summary-list li { margin: 6px 0; color: var(--text); }
-      .summary-point-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-      .summary-point {
-        display: grid;
-        grid-template-columns: 8px 1fr auto;
-        gap: 8px;
-        align-items: start;
-        padding: 8px 10px;
-        border-radius: 10px;
-        background: rgba(255,255,255,0.06);
-      }
-      .summary-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
-      .summary-dot.c1 { background: #6ac1ff; }
-      .summary-dot.c2 { background: #79e7b2; }
-      .summary-dot.c3 { background: #ffb15f; }
-      .badge {
-        display: inline-block;
-        padding: 3px 8px;
-        border-radius: 999px;
-        font-size: 12px;
-        border: 1px solid rgba(255,255,255,0.2);
-        background: rgba(255,255,255,0.08);
-        color: var(--muted);
-      }
-      .trend-chip {
-        font-size: 11px;
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.2);
-        color: #f3f6ff;
-        white-space: nowrap;
-      }
-      .chip-token { background: rgba(255, 177, 95, 0.22); }
-      .chip-privacy { background: rgba(255, 138, 138, 0.22); }
-      .chip-model { background: rgba(125, 227, 150, 0.22); }
-      .chip-product { background: rgba(106, 193, 255, 0.22); }
-      .chip-policy { background: rgba(185, 157, 255, 0.22); }
-      .chip-general { background: rgba(255, 255, 255, 0.12); }
-
-      .event-group { border-left: 2px solid rgba(128, 179, 255, 0.4); padding-left: 10px; margin: 8px 0 4px; }
-      .event-title { font-weight: 600; margin-bottom: 4px; }
-      .top3-item { padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.08); margin-bottom: 8px; }
-      .top3-title { font-size: 14px; }
-      .topic-business { background: rgba(255, 177, 95, 0.22); }
-      .topic-model { background: rgba(125, 227, 150, 0.22); }
-      .topic-product { background: rgba(106, 193, 255, 0.22); }
-      .topic-policy { background: rgba(185, 157, 255, 0.22); }
-      .topic-general { background: rgba(255,255,255,0.12); }
-      .topic-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; }
-      .topic-pill {
-        font-size: 12px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.25);
-        background: rgba(255,255,255,0.08);
-        color: var(--text);
-        cursor: pointer;
-      }
-      .topic-pill.active { border-color: rgba(128, 179, 255, 0.8); box-shadow: 0 0 0 1px rgba(128, 179, 255, 0.35) inset; }
-    </style>
-  </head>
-  <body>
-    <div class="app-shell">
-      <div class="window-bar">
-        <span class="dot red"></span>
-        <span class="dot yellow"></span>
-        <span class="dot green"></span>
-        <span class="window-title">AI Frontier Dashboard</span>
-      </div>
-
-      <h1>AI 前沿可视化面板</h1>
-
-      <div class="toolbar">
-        <button id="syncBtn">一键同步到 Notion</button>
-        <button id="summaryBtn">生成AI总结</button>
-        <button id="refreshBtn">刷新列表</button>
-        <input id="q" placeholder="按标题搜索" />
-      </div>
-      <div id="status" class="muted">准备就绪</div>
-      <div class="metrics-grid">
-        <div class="metric-card"><div class="metric-title">今日收录</div><div id="mCount" class="metric-value">0</div><div class="metric-sub">数据量感知</div></div>
-        <div class="metric-card"><div class="metric-title">高影响资讯</div><div id="mHighImpact" class="metric-value">0</div><div class="metric-sub">值得重点关注</div></div>
-        <div class="metric-card"><div class="metric-title">覆盖话题</div><div id="mTopics" class="metric-value">0</div><div class="metric-sub">模型·商业·工具·政策</div></div>
-        <div class="metric-card"><div class="metric-title">生成行动建议</div><div id="mActions" class="metric-value">0</div><div class="metric-sub">AI 自动提炼</div></div>
-      </div>
-
-      <div class="stage2-layout">
-        <div class="glass-panel">
-          <h3>今日 AI 总结 <span id="summaryMode" class="badge">加载中</span></h3>
-          <div id="summaryOverview" class="muted">正在准备总结...</div>
-          <ul id="summaryTrends" class="summary-point-list"></ul>
-          <h3>资讯列表</h3>
+      <section>
+        <div class="signals-head">
+          <h3>信号卡</h3>
           <div id="topicPills" class="topic-pills">
             <button class="topic-pill active" data-topic="all">全部</button>
             <button class="topic-pill" data-topic="business">商业</button>
@@ -1632,26 +507,51 @@
             <button class="topic-pill" data-topic="product">产品</button>
             <button class="topic-pill" data-topic="policy">政策</button>
           </div>
-          <div id="news" class="list"></div>
         </div>
+        <div id="signalGrid" class="signal-grid"></div>
+        <div class="load-wrap">
+          <button id="loadMoreBtn">加载更多</button>
+        </div>
+      </section>
 
-        <div class="glass-panel sticky">
-          <h3>今日 TOP 3</h3>
-          <div id="top3"></div>
-          <h3 style="margin-top: 14px;">行动建议</h3>
-          <ul id="summaryActions" class="summary-list"></ul>
+      <details id="panelSecondaryDrawer" class="card secondary">
+        <summary>更多上下文（默认折叠）</summary>
+        <div class="drawer-grid">
+          <div class="drawer-panel">
+            <h4>完整 AI 总结</h4>
+            <p id="drawerOverview" class="muted">暂无</p>
+            <ul id="drawerTrends" class="muted"></ul>
+          </div>
+          <div class="drawer-panel">
+            <h4>Top3 事件依据</h4>
+            <ul id="drawerTop3" class="muted"></ul>
+          </div>
+          <div class="drawer-panel">
+            <h4>快照元信息</h4>
+            <div id="drawerMeta" class="muted">暂无</div>
+          </div>
+          <div class="drawer-panel">
+            <h4>全量建议</h4>
+            <ul id="drawerActions" class="muted"></ul>
+          </div>
         </div>
-      </div>
+      </details>
     </div>
 
     <script>
-      let rows = [];
-      let activeTopic = "all";
-      let latestSummary = { actions: [] };
       const BOOKMARK_KEY = "bioradar_bookmarked_urls";
       const IGNORE_KEY = "bioradar_ignored_urls";
+      const HEAT_CACHE_KEY = "bioradar_heat_cache";
+      const COLLAPSE_KEY = "bioradar_panel_open_state";
+
+      let rows = [];
+      let top3 = [];
+      let summaryData = { overview: "", trends: [], actions: [], used_ai: false };
+      let activeTopic = "all";
+      let showAllSignals = false;
       let bookmarked = new Set(JSON.parse(localStorage.getItem(BOOKMARK_KEY) || "[]"));
       let ignored = new Set(JSON.parse(localStorage.getItem(IGNORE_KEY) || "[]"));
+      let snapshotMeta = { news: "-", summary: "-", generatedAt: "-", date: "-" };
 
       function esc(v) {
         return String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
@@ -1666,202 +566,363 @@
         localStorage.setItem(IGNORE_KEY, JSON.stringify(Array.from(ignored)));
       }
 
-      function scorePercent(score) {
-        const v = Number(score || 0);
-        return Math.max(0, Math.min(100, Math.round(v)));
+      function shortText(text, maxLen = 72) {
+        const raw = String(text || "").replace(/\s+/g, " ").trim();
+        if (!raw) return "暂无";
+        return raw.length > maxLen ? `${raw.slice(0, maxLen)}...` : raw;
       }
 
-      function renderTags(tags) {
-        const list = Array.isArray(tags) ? tags : [];
-        if (!list.length) return "";
-        return `<div class="tags">${
-          list.map((t) => `<span class="tag ${esc(t)}">${esc(t)}</span>`).join("")
-        }</div>`;
+      function firstSentence(text) {
+        const raw = String(text || "").replace(/\s+/g, " ").trim();
+        if (!raw) return "暂无核心结论";
+        const cut = raw.split(/[。！？!?]/)[0];
+        return shortText(cut || raw, 44);
       }
 
-      function renderScoreBar(score) {
-        const p = scorePercent(score);
-        return `
-          <div class="score-wrap">
-            <div class="score-track"><div class="score-fill" style="width:${p}%"></div></div>
-            <div class="muted">分数: <span class="score">${esc(score)}</span></div>
-          </div>
-        `;
+      function scoreNumber(v) {
+        const n = Number(v || 0);
+        return Number.isFinite(n) ? n : 0;
       }
 
-      function impactBadge(impactText) {
-        const txt = String(impactText || "");
-        if (txt.includes("高")) return `<span class="impact-badge impact-high-badge">高影响</span>`;
-        if (txt.includes("中")) return `<span class="impact-badge impact-mid-badge">中影响</span>`;
-        return `<span class="impact-badge impact-low-badge">低影响</span>`;
+      function publishedMs(v) {
+        const t = Date.parse(String(v || ""));
+        return Number.isFinite(t) ? t : 0;
       }
 
       function topicInfo(row) {
         const text = `${row.title || ""} ${row.summary || ""}`.toLowerCase();
         if (/(融资|估值|商业|revenue|fund|市场|token)/.test(text)) return { key: "business", name: "商业", cls: "topic-business" };
-        if (/(模型|llm|gpt|benchmark|发布|开源模型|deepseek|glm)/.test(text)) return { key: "model", name: "模型", cls: "topic-model" };
-        if (/(产品|copilot|应用|workflow|agent|智能体|体验)/.test(text)) return { key: "product", name: "产品", cls: "topic-product" };
+        if (/(模型|llm|gpt|benchmark|发布|开源|deepseek|glm|claude)/.test(text)) return { key: "model", name: "模型", cls: "topic-model" };
+        if (/(产品|应用|workflow|agent|智能体|体验|copilot)/.test(text)) return { key: "product", name: "产品", cls: "topic-product" };
         if (/(监管|政策|合规|隐私|数据安全|法案)/.test(text)) return { key: "policy", name: "政策", cls: "topic-policy" };
         return { key: "general", name: "其他", cls: "topic-general" };
       }
 
       function impactInfo(impactText) {
         const txt = String(impactText || "");
-        if (txt.includes("高")) return { label: "高", width: 90, cls: "impact-high" };
-        if (txt.includes("中")) return { label: "中", width: 60, cls: "impact-mid" };
-        return { label: "低", width: 35, cls: "impact-low" };
+        if (txt.includes("高")) return { rank: 3, text: "高影响", cls: "impact-high" };
+        if (txt.includes("中")) return { rank: 2, text: "中影响", cls: "impact-mid" };
+        return { rank: 1, text: "低影响", cls: "impact-low" };
       }
 
-      function trendChip(trend) {
-        const t = String(trend || "");
-        if (/(token|商业化|营收)/i.test(t)) return { text: "🔥 Token商业化", cls: "chip-token" };
-        if (/(隐私|数据|合规|安全)/.test(t)) return { text: "⚠ 数据隐私", cls: "chip-privacy" };
-        if (/(模型|llm|发布|开源)/.test(t)) return { text: "⚙ 模型进展", cls: "chip-model" };
-        if (/(产品|应用|体验|工作流)/.test(t)) return { text: "🧩 产品变化", cls: "chip-product" };
-        if (/(监管|政策|法案)/.test(t)) return { text: "📜 政策信号", cls: "chip-policy" };
-        return { text: "📌 重点趋势", cls: "chip-general" };
+      function reasonForTop(item) {
+        const topic = topicInfo(item).name;
+        const impact = impactInfo(item.impact).text;
+        return `该信号属于${topic}，影响等级${impact}，短期可能改变团队优先级。`;
       }
 
-      function renderMetrics(list) {
-        const count = list.length;
-        const highImpact = list.filter((r) => String(r.impact || "").includes("高")).length;
-        const topicCount = new Set(list.map((r) => topicInfo(r).key)).size;
-        document.getElementById("mCount").textContent = String(count);
-        document.getElementById("mHighImpact").textContent = String(highImpact);
-        document.getElementById("mTopics").textContent = String(topicCount);
-        document.getElementById("mActions").textContent = String((latestSummary.actions || []).length || 0);
+      function actionOwnerTag(actionText) {
+        const s = String(actionText || "");
+        if (/(集成|替代|方案|技术|监测|版本)/.test(s)) return "Engineering";
+        if (/(商业|模式|场景|机会|策略)/.test(s)) return "Product";
+        if (/(跟踪|评估|流程|审阅|政策|合规)/.test(s)) return "Ops";
+        return "General";
       }
 
-      function topReason(row) {
-        const topic = topicInfo(row);
-        const impact = String(row.impact || "");
-        if (impact.includes("高")) return `入选理由：高影响${topic.name}话题，短期值得优先跟进。`;
-        if (topic.key === "model") return "入选理由：模型能力变化快，可能影响后续产品路线。";
-        if (topic.key === "business") return "入选理由：商业信号明确，直接关系市场机会判断。";
-        if (topic.key === "policy") return "入选理由：政策与合规变化会影响落地边界。";
-        return "入选理由：热度与实用性兼顾，适合快速评估。";
+      function compactAction(actionText) {
+        const raw = String(actionText || "").replace(/\s+/g, " ").trim();
+        if (!raw) return "【执行】 补充可执行建议。";
+        let verb = "执行";
+        if (/(调研|关注|跟踪|追踪|观察)/.test(raw)) verb = "调研";
+        else if (/(评估|验证|审阅|评审)/.test(raw)) verb = "评估";
+        else if (/(建立|搭建|制定)/.test(raw)) verb = "建立";
+        else if (/(集成|接入|替代)/.test(raw)) verb = "集成";
+        else if (/(监测|监控)/.test(raw)) verb = "监控";
+
+        const phrase = raw
+          .replace(/^(关注并评估|关注并|关注|跟踪并|跟踪|评估并|评估|建立并|建立|建议|在|对)\s*/g, "")
+          .replace(/，.*$/g, "")
+          .trim();
+        return `【${verb}】 ${shortText(phrase || raw, 34)}`;
       }
 
-      function renderTop3(data) {
-        const box = document.getElementById("top3");
-        box.innerHTML = "";
-        data.forEach((r, idx) => {
-          const el = document.createElement("div");
-          el.className = "top3-item";
-          el.innerHTML = `
-            <div class="top3-title">${idx + 1}. <a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div>
-            <div class="muted">${topReason(r)}</div>
-          `;
-          box.appendChild(el);
+      function extractTrendKeywords() {
+        const source = `${summaryData.overview || ""} ${(summaryData.trends || []).join(" ")} ${top3.map((r) => r.title).join(" ")}`;
+        const rules = [
+          [/token|商业化|to b|营收|电商/i, "Token商业化"],
+          [/开源|glm|模型|llm|claude|deepseek/i, "开源模型"],
+          [/多模态|语音|数字人|视频|图像/i, "多模态落地"],
+          [/隐私|合规|监管|法案|数据安全/i, "合规风险"],
+          [/工具|copilot|开发者|信任|稳定/i, "工具信任"],
+          [/融资|市场|估值/i, "市场信号"],
+        ];
+        const picked = [];
+        rules.forEach(([re, label]) => {
+          if (re.test(source) && !picked.includes(label)) picked.push(label);
         });
+        return picked.slice(0, 3);
       }
 
-      function normalizeEventKey(title) {
-        return String(title || "")
-          .toLowerCase()
-          .replace(/[^\u4e00-\u9fa5a-z0-9]/g, " ")
-          .replace(/\b(发布|开源|模型|ai|aigc|agent|智能体|更新|重磅|官宣|上线)\b/g, " ")
-          .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 24);
-      }
-
-      function filterRows() {
-        const query = document.getElementById("q").value.toLowerCase().trim();
-        const topic = activeTopic === "all" ? "" : activeTopic;
-        const hideIgnored = true;
-
-        return rows
-          .filter((r) => !query || String(r.title || "").toLowerCase().includes(query))
-          .filter((r) => !topic || topicInfo(r).key === topic)
-          .filter((r) => !hideIgnored || !ignored.has(r.url));
-      }
-
-      function renderEventView(filtered, box) {
-        const groups = new Map();
-        filtered.forEach((r) => {
-          const key = normalizeEventKey(r.title) || r.title;
-          if (!groups.has(key)) groups.set(key, []);
-          groups.get(key).push(r);
-        });
-        const sortedGroups = Array.from(groups.entries())
-          .map(([k, items]) => [k, items.sort((a, b) => Number(b.score || 0) - Number(a.score || 0))])
-          .sort((a, b) => Number(b[1][0]?.score || 0) - Number(a[1][0]?.score || 0));
-
-        sortedGroups.forEach(([key, items]) => {
-          const wrap = document.createElement("div");
-          wrap.className = "glass-item";
-          const head = items[0];
-          wrap.innerHTML = `
-            <div class="event-group">
-              <div class="event-title">${esc(head.title)}</div>
-              <div class="muted">聚合 ${items.length} 条相关资讯</div>
-            </div>
-          `;
-          items.slice(0, 3).forEach((r) => {
-            const child = document.createElement("div");
-            child.className = "muted";
-            child.innerHTML = `• <a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a> (${esc(r.score)})`;
-            wrap.appendChild(child);
+      function loadCollapseState() {
+        const state = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "{}");
+        [
+          "panelEvidence",
+          "panelFocusDetails",
+          "panelScoreFormula",
+          "panelRiskSignals",
+          "panelActionRationale",
+          "panelSecondaryDrawer",
+        ].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.open = Boolean(state[id]);
+          el.addEventListener("toggle", () => {
+            const next = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "{}");
+            next[id] = el.open;
+            localStorage.setItem(COLLAPSE_KEY, JSON.stringify(next));
           });
-          box.appendChild(wrap);
         });
       }
 
-      function renderNews() {
-        const filtered = filterRows();
-        renderMetrics(filtered);
+      function filteredRows() {
+        const query = document.getElementById("q").value.toLowerCase().trim();
+        const sortMode = document.getElementById("sortMode").value;
+        let list = rows
+          .filter((r) => !ignored.has(r.url))
+          .filter((r) => !query || String(r.title || "").toLowerCase().includes(query))
+          .filter((r) => activeTopic === "all" || topicInfo(r).key === activeTopic);
 
-        const box = document.getElementById("news");
-        box.innerHTML = "";
+        if (sortMode === "time") {
+          list = list.sort((a, b) => publishedMs(b.published_at) - publishedMs(a.published_at));
+        } else {
+          list = list.sort((a, b) => {
+            const ia = impactInfo(a.impact);
+            const ib = impactInfo(b.impact);
+            if (ib.rank !== ia.rank) return ib.rank - ia.rank;
+            return scoreNumber(b.score) - scoreNumber(a.score);
+          });
+        }
+        return list;
+      }
 
-        filtered.forEach((r) => {
-          const el = document.createElement("div");
-          el.className = "glass-item";
-          const isBookmarked = bookmarked.has(r.url);
-          const isIgnored = ignored.has(r.url);
-          const actionButtons = `
-            <div class="item-actions">
-              <button class="mini-btn" data-act="bookmark" data-url="${esc(r.url)}">${isBookmarked ? "取消收藏" : "收藏"}</button>
-              <button class="mini-btn btn-danger" data-act="ignore" data-url="${esc(r.url)}">${isIgnored ? "取消忽略" : "忽略"}</button>
-            </div>
-          `;
+      function renderMeta() {
+        document.getElementById("metaDate").textContent = `日期：${snapshotMeta.date}`;
+        document.getElementById("metaGenerated").textContent = `总结时间：${snapshotMeta.generatedAt}`;
+        document.getElementById("metaSnapshot").textContent = `快照：${snapshotMeta.summary || snapshotMeta.news}`;
+      }
 
+      function renderHero() {
+        const mode = document.getElementById("summaryMode");
+        mode.textContent = summaryData.used_ai ? "AI生成" : "本地降级";
+        mode.style.color = summaryData.used_ai ? "#0f7a37" : "#a66315";
+        document.getElementById("heroOverview").textContent = firstSentence(summaryData.overview);
+
+        const list = document.getElementById("heroTrends");
+        list.innerHTML = "";
+        extractTrendKeywords().forEach((kw) => {
+          const chip = document.createElement("span");
+          chip.className = "keyword-chip";
+          chip.textContent = kw;
+          chip.title = (summaryData.trends || []).join(" | ");
+          list.appendChild(chip);
+        });
+        if (!list.children.length) {
+          const chip = document.createElement("span");
+          chip.className = "keyword-chip";
+          chip.textContent = "暂无趋势";
+          list.appendChild(chip);
+        }
+
+        const evidence = document.getElementById("evidenceBody");
+        evidence.innerHTML = (summaryData.trends || []).map((t) => `- ${esc(t)}`).join("<br>") || "暂无依据";
+      }
+
+      function renderMostImportant(list) {
+        const target = top3[0] || list[0];
+        if (!target) {
+          document.getElementById("focusTitle").textContent = "暂无关键事件";
+          document.getElementById("focusImpact").textContent = "等待下一次同步";
+          document.getElementById("focusDetailsBody").textContent = "暂无详情";
+          return;
+        }
+        document.getElementById("focusTitle").innerHTML = `<a href="${esc(target.url)}" target="_blank">${esc(shortText(target.title, 42))}</a>`;
+        document.getElementById("focusImpact").textContent = reasonForTop(target);
+        document.getElementById("focusDetailsBody").innerHTML = `
+          来源：${esc(target.source || "rss")}<br>
+          发布时间：${esc(target.published_at || "-")}<br>
+          摘要：${esc(shortText(target.summary, 160))}<br>
+          链接：<a href="${esc(target.url)}" target="_blank">查看原文</a>
+        `;
+      }
+
+      function drawSpark(list) {
+        const svg = document.getElementById("heatSpark");
+        const source = list.slice(0, 7);
+        const values = source.map((r) => Math.max(0, Math.min(100, scoreNumber(r.score))));
+        while (values.length < 7) values.push(0);
+        const max = Math.max(1, ...values);
+        const min = Math.min(...values);
+        const span = Math.max(10, max - min);
+        const points = values.map((v, i) => {
+          const x = (i / (values.length - 1)) * 130;
+          const y = 39 - ((v - min) / span) * 30;
+          return `${x},${y}`;
+        }).join(" ");
+        svg.innerHTML = `<polyline points="${points}" fill="none" stroke="#2f6dff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></polyline>`;
+      }
+
+      function computeHeat(list) {
+        if (!list.length) return 0;
+        const avgScore = list.reduce((acc, r) => acc + scoreNumber(r.score), 0) / list.length;
+        const highCount = list.filter((r) => impactInfo(r.impact).rank === 3).length;
+        const topicCount = new Set(list.map((r) => topicInfo(r).key)).size;
+        const heat = avgScore * 0.72 + highCount * 7 + topicCount * 5;
+        return Math.max(0, Math.min(100, Math.round(heat)));
+      }
+
+      function renderHeat(list) {
+        const heat = computeHeat(list);
+        const cache = JSON.parse(localStorage.getItem(HEAT_CACHE_KEY) || "{\"lastHeat\":0,\"snapshot\":\"\"}");
+        let delta = 0;
+        if (cache.snapshot && cache.snapshot !== snapshotMeta.news) {
+          delta = Math.round(((heat - Number(cache.lastHeat || 0)) / Math.max(1, Number(cache.lastHeat || 1))) * 100);
+        }
+        if (cache.snapshot !== snapshotMeta.news) {
+          localStorage.setItem(HEAT_CACHE_KEY, JSON.stringify({ lastHeat: heat, snapshot: snapshotMeta.news }));
+        }
+        document.getElementById("heatValue").textContent = String(heat);
+        const deltaEl = document.getElementById("heatDelta");
+        deltaEl.textContent = `较上次 ${delta >= 0 ? "+" : ""}${delta}%`;
+        deltaEl.className = delta >= 0 ? "up" : "down";
+        drawSpark(list);
+      }
+
+      function renderTimeCard() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const ss = String(now.getSeconds()).padStart(2, "0");
+        const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+        const week = weekdays[now.getDay()];
+
+        const dateEl = document.getElementById("timeDate");
+        const clockEl = document.getElementById("timeClock");
+        const metaEl = document.getElementById("timeMeta");
+        if (!dateEl || !clockEl || !metaEl) return;
+
+        dateEl.textContent = `${y}年${m}月${d}日`;
+        clockEl.textContent = `${hh}:${mm}:${ss}`;
+        metaEl.textContent = `${week} · 本地时间`;
+      }
+
+      function inferRiskOpportunity(list) {
+        const trendsText = (summaryData.trends || []).join(" ");
+        const newsText = list.slice(0, 8).map((r) => `${r.title} ${r.summary || ""}`).join(" ");
+        const text = `${trendsText} ${newsText}`;
+
+        const risks = [];
+        const opps = [];
+        if (/(隐私|数据|合规|监管|法案|信任)/.test(text)) {
+          risks.push("数据隐私与合规争议升温");
+        }
+        if (/(性能波动|负优化|不稳定|争议)/.test(text)) {
+          risks.push("工具稳定性影响开发者信任");
+        }
+        if (/(开源|glm|语音模型|多模态|数字人)/i.test(text)) {
+          opps.push("开源能力突破带来替代机会");
+        }
+        if (/(商业化|token|to b|场景|落地)/i.test(text)) {
+          opps.push("垂直场景商业化窗口出现");
+        }
+
+        return {
+          risks: risks.slice(0, 2).length ? risks.slice(0, 2) : ["暂无明显系统性风险，建议持续观察。"],
+          opps: opps.slice(0, 2).length ? opps.slice(0, 2) : ["暂无明显增量机会，建议保持跟踪。"],
+        };
+      }
+
+      function renderRiskOpportunity(list) {
+        const data = inferRiskOpportunity(list);
+        const riskList = document.getElementById("riskList");
+        const oppList = document.getElementById("opportunityList");
+        riskList.innerHTML = "";
+        oppList.innerHTML = "";
+        data.risks.forEach((v) => {
+          const li = document.createElement("li");
+          li.textContent = v;
+          riskList.appendChild(li);
+        });
+        data.opps.forEach((v) => {
+          const li = document.createElement("li");
+          li.textContent = v;
+          oppList.appendChild(li);
+        });
+
+        const supports = list.slice(0, 4).map((r) => `- ${r.title}`).join("<br>");
+        document.getElementById("riskSignalsBody").innerHTML = supports || "暂无相关信号";
+      }
+
+      function renderActions(list) {
+        const actionList = document.getElementById("actionList");
+        actionList.innerHTML = "";
+        const selected = (summaryData.actions || []).slice(0, 3);
+        const fallback = ["关注开源模型替代机会", "跟踪 AI + 垂直场景落地", "建立工具性能波动监控"];
+        const used = selected.length ? selected : fallback;
+        used.forEach((a) => {
+          const li = document.createElement("li");
+          li.className = "action-item";
+          li.innerHTML = `<span class="action-main">${esc(compactAction(a))}</span><span class="owner-tag">${actionOwnerTag(a)}</span>`;
+          actionList.appendChild(li);
+        });
+
+        const rationaleLinks = list.slice(0, 3).map((r) => `<a href="${esc(r.url)}" target="_blank">${esc(shortText(r.title, 52))}</a>`).join("<br>");
+        document.getElementById("actionRationaleBody").innerHTML = rationaleLinks || "暂无来源";
+      }
+
+      function renderSignalCards() {
+        const list = filteredRows();
+        const showing = showAllSignals ? list : list.slice(0, 6);
+        const grid = document.getElementById("signalGrid");
+        grid.innerHTML = "";
+
+        showing.forEach((r) => {
           const topic = topicInfo(r);
           const impact = impactInfo(r.impact);
-          const compactBody = `
-            <div class="item-head">
-              <div class="item-main">
-                <div><a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div>
-              </div>
-              ${actionButtons}
-            </div>
-            <div class="muted">${impactBadge(r.impact)} <span class="tag ${topic.cls}">${topic.name}</span> ${esc(r.published_at)} · ${esc(r.source)}</div>
-            <div class="muted">AI摘要：${esc(r.summary || "")}</div>
-            <div class="impact-row"><span class="impact-label">影响:${impact.label}</span><div class="impact-track"><div class="impact-fill ${impact.cls}" style="width:${impact.width}%"></div></div></div>
-            ${renderTags(r.tags)} 
-          `;
-          const detailedBody = `
-            <div class="item-head">
-              <div class="item-main">
-                <div><a href="${esc(r.url)}" target="_blank">${esc(r.title)}</a></div>
-              </div>
-              ${actionButtons}
-            </div>
-            <div class="muted">${impactBadge(r.impact)} <span class="tag ${topic.cls}">${topic.name}</span> ${esc(r.published_at)} · ${esc(r.source)}</div>
-            <div>${esc(r.summary || "")}</div>
-            <div class="muted">人群: ${esc(r.audience || "")}</div>
-            <div class="impact-row"><span class="impact-label">影响:${impact.label}</span><div class="impact-track"><div class="impact-fill ${impact.cls}" style="width:${impact.width}%"></div></div></div>
-            ${renderTags(r.tags)}
-          `;
-          el.innerHTML = `
-            ${compactBody}
-          `;
-          box.appendChild(el);
-        });
-        setStatus(`当前展示 ${filtered.length} 条（总 ${rows.length} 条）`);
+          const isBookmarked = bookmarked.has(r.url);
+          const isIgnored = ignored.has(r.url);
 
-        box.querySelectorAll("button[data-act]").forEach((btn) => {
+          const card = document.createElement("article");
+          card.className = "signal-card";
+          card.innerHTML = `
+            <h4 class="signal-title"><a href="${esc(r.url)}" target="_blank">${esc(shortText(r.title, 64))}</a></h4>
+            <div class="signal-meta">
+              <div class="tags">
+                <span class="tag ${topic.cls}">${topic.name}</span>
+                <span class="tag ${impact.cls}">${impact.text}</span>
+              </div>
+            </div>
+            <div class="signal-reveal">
+              <p class="summary-one">👉 ${esc(shortText(r.summary, 88))}</p>
+              <div class="mini-actions">
+                <button class="mini-btn" data-act="bookmark" data-url="${esc(r.url)}">${isBookmarked ? "取消收藏" : "收藏"}</button>
+                <button class="mini-btn" data-act="ignore" data-url="${esc(r.url)}">${isIgnored ? "取消忽略" : "忽略"}</button>
+              </div>
+              <details>
+                <summary>更多</summary>
+                <div class="signal-extra muted">
+                  来源：${esc(r.source || "rss")}<br>
+                  时间：${esc(r.published_at || "-")}<br>
+                  受众：${esc(r.audience || "-")}<br>
+                  分数：${esc(r.score)}
+                </div>
+              </details>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+
+        const moreBtn = document.getElementById("loadMoreBtn");
+        if (list.length <= 6) {
+          moreBtn.style.display = "none";
+        } else {
+          moreBtn.style.display = "inline-block";
+          moreBtn.textContent = showAllSignals ? "收起" : `加载更多（剩余 ${list.length - 6}）`;
+        }
+
+        grid.querySelectorAll("button[data-act]").forEach((btn) => {
           btn.addEventListener("click", (ev) => {
             ev.preventDefault();
             const url = btn.getAttribute("data-url");
@@ -1873,51 +934,105 @@
               if (ignored.has(url)) ignored.delete(url); else ignored.add(url);
             }
             savePrefs();
-            renderTop3(rows.slice(0, 3));
-            renderNews();
+            renderAll();
           });
         });
+
+        setStatus(`当前展示 ${showing.length} / ${list.length} 条信号（总 ${rows.length} 条）`);
       }
 
-      function renderSummary(data) {
-        latestSummary = data || { actions: [] };
-        const mode = document.getElementById("summaryMode");
-        mode.textContent = data.used_ai ? "DeepSeek生成" : "本地降级";
-        mode.style.color = data.used_ai ? "#8de9b1" : "#ffd580";
-        document.getElementById("summaryOverview").textContent = data.overview || "暂无总结";
-
-        const trends = document.getElementById("summaryTrends");
-        const actions = document.getElementById("summaryActions");
+      function renderSecondaryDrawer() {
+        document.getElementById("drawerOverview").textContent = summaryData.overview || "暂无";
+        const trends = document.getElementById("drawerTrends");
         trends.innerHTML = "";
-        actions.innerHTML = "";
-        (data.trends || []).slice(0, 3).forEach((t, idx) => {
+        (summaryData.trends || []).forEach((t) => {
           const li = document.createElement("li");
-          li.className = "summary-point";
-          const chip = trendChip(t);
-          li.innerHTML = `
-            <span class="summary-dot c${(idx % 3) + 1}"></span>
-            <span>${esc(t)}</span>
-            <span class="trend-chip ${chip.cls}">${chip.text}</span>
-          `;
+          li.textContent = t;
           trends.appendChild(li);
         });
-        (data.actions || []).forEach((a) => {
+
+        const topList = document.getElementById("drawerTop3");
+        topList.innerHTML = "";
+        top3.forEach((item, idx) => {
+          const li = document.createElement("li");
+          li.innerHTML = `${idx + 1}. <a href="${esc(item.url)}" target="_blank">${esc(shortText(item.title, 66))}</a> - ${esc(reasonForTop(item))}`;
+          topList.appendChild(li);
+        });
+        if (!top3.length) {
+          const li = document.createElement("li");
+          li.textContent = "暂无 Top3 数据";
+          topList.appendChild(li);
+        }
+
+        const actions = document.getElementById("drawerActions");
+        actions.innerHTML = "";
+        (summaryData.actions || []).forEach((a) => {
           const li = document.createElement("li");
           li.textContent = a;
           actions.appendChild(li);
         });
-        renderMetrics(filterRows());
+        if (!actions.children.length) {
+          const li = document.createElement("li");
+          li.textContent = "暂无行动建议";
+          actions.appendChild(li);
+        }
+
+        document.getElementById("drawerMeta").innerHTML = `
+          summary.snapshot_path: ${esc(snapshotMeta.summary)}<br>
+          news.snapshot_path: ${esc(snapshotMeta.news)}<br>
+          generated_at: ${esc(snapshotMeta.generatedAt)}<br>
+          date: ${esc(snapshotMeta.date)}
+        `;
       }
 
-      async function fetchNews() {
-        const newsRes = await fetch("/api/news?limit=200");
+      function renderAll() {
+        const list = filteredRows();
+        renderMeta();
+        renderHero();
+        renderMostImportant(list);
+        renderTimeCard();
+        renderRiskOpportunity(list);
+        renderActions(list);
+        renderSignalCards();
+        renderSecondaryDrawer();
+      }
+
+      async function fetchAll(forceSummary = false) {
+        const [newsRes, dailyRes, summaryRes] = await Promise.all([
+          fetch("/api/news?limit=200"),
+          fetch("/api/daily/latest"),
+          fetch(`/api/summary?force=${forceSummary ? "true" : "false"}`),
+        ]);
+
         const newsData = await newsRes.json();
+        const dailyData = await dailyRes.json();
+        const summary = await summaryRes.json();
+
         rows = newsData.items || [];
-        const topRes = await fetch("/api/daily/latest");
-        const topData = await topRes.json();
-        renderTop3(topData.top3 || []);
-        renderNews();
-        await fetchSummary(false);
+        top3 = dailyData.top3 || [];
+        summaryData = summary || { overview: "", trends: [], actions: [], used_ai: false };
+        snapshotMeta = {
+          news: newsData.snapshot_path || "-",
+          summary: summary.snapshot_path || "-",
+          generatedAt: summary.generated_at || "-",
+          date: dailyData.date || new Date().toISOString().slice(0, 10),
+        };
+
+        renderAll();
+      }
+
+      async function syncNow() {
+        setStatus("正在同步到 Notion...");
+        const res = await fetch("/api/sync?dry_run=false", { method: "POST" });
+        const data = await res.json();
+        setStatus(`同步完成：selected=${data.stats?.selected ?? 0}, created=${data.stats?.created ?? 0}, updated=${data.stats?.updated ?? 0}`);
+        await fetchAll(false);
+      }
+
+      async function refreshSummaryNow() {
+        setStatus("正在生成 AI 总结...");
+        await fetchAll(true);
+        setStatus("AI 总结已更新");
       }
 
       function bindTopicPills() {
@@ -1926,37 +1041,36 @@
             activeTopic = btn.getAttribute("data-topic") || "all";
             document.querySelectorAll("#topicPills .topic-pill").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
-            renderNews();
+            showAllSignals = false;
+            renderAll();
           });
         });
       }
 
-      async function fetchSummary(force) {
-        const res = await fetch(`/api/summary?force=${force ? "true" : "false"}`);
-        const data = await res.json();
-        renderSummary(data);
+      function bindGlobalActions() {
+        document.getElementById("syncBtn").addEventListener("click", syncNow);
+        document.getElementById("summaryBtn").addEventListener("click", refreshSummaryNow);
+        document.getElementById("refreshBtn").addEventListener("click", () => fetchAll(false));
+        document.getElementById("q").addEventListener("input", () => {
+          showAllSignals = false;
+          renderAll();
+        });
+        document.getElementById("sortMode").addEventListener("change", () => {
+          showAllSignals = false;
+          renderAll();
+        });
+        document.getElementById("loadMoreBtn").addEventListener("click", () => {
+          showAllSignals = !showAllSignals;
+          renderAll();
+        });
       }
 
-      async function syncNow() {
-        setStatus("正在同步到 Notion，请稍候...");
-        const res = await fetch("/api/sync?dry_run=false", { method: "POST" });
-        const data = await res.json();
-        setStatus(`同步完成：selected=${data.stats?.selected ?? 0}, created=${data.stats?.created ?? 0}, updated=${data.stats?.updated ?? 0}`);
-        await fetchNews();
-      }
-
-      async function refreshSummaryNow() {
-        setStatus("正在调用AI生成总结...");
-        await fetchSummary(true);
-        setStatus("AI总结已更新");
-      }
-
-      document.getElementById("syncBtn").addEventListener("click", syncNow);
-      document.getElementById("summaryBtn").addEventListener("click", refreshSummaryNow);
-      document.getElementById("refreshBtn").addEventListener("click", fetchNews);
-      document.getElementById("q").addEventListener("input", renderNews);
+      bindGlobalActions();
       bindTopicPills();
-      fetchNews().catch((e) => setStatus(`加载失败: ${e.message}`));
+      loadCollapseState();
+      renderTimeCard();
+      setInterval(renderTimeCard, 1000);
+      fetchAll(false).catch((e) => setStatus(`加载失败: ${e.message}`));
     </script>
   </body>
-  </html>
+</html>
