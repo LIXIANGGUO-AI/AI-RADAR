@@ -1,0 +1,13 @@
+{
+  "rss_feeds": [
+    "https://openai.com/news/rss.xml",
+    "https://nitter.net/karpathy/rss",
+    "https://www.jiqizhixin.com/rss",
+    "https://www.leiphone.com/category/ai/feed",
+    "https://www.infoq.cn/feed/AI",
+    "https://www.36kr.com/feed",
+    "https://www.qbitai.com/feed",
+    "https://www.geekpark.net/rss"
+  ],
+  "rss_max_items_per_feed": 6
+}

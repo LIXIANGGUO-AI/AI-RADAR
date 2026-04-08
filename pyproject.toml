@@ -1,0 +1,18 @@
+[project]
+name = "ai-frontier-notion-pipeline"
+version = "0.1.0"
+description = "Collect AI frontier updates and push to Notion."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi",
+  "uvicorn",
+]
+
+[project.scripts]
+ai-frontier = "src.main:main"
+ai-frontier-web = "src.webapp:main"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
