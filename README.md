@@ -107,7 +107,8 @@ python -m src.webapp
 说明：
 
 - 依赖来自根目录 [`requirements.txt`](requirements.txt)（与 `pyproject.toml` 一致方向）；云端可写目录默认为 `/tmp/bioradar-output`（见 [`src/paths.py`](src/paths.py)），也可通过环境变量 `BIORADAR_OUTPUT_DIR` 覆盖。
-- 若 `/api/sync` 易超时：在 Vercel 项目 **Settings → Functions** 里调高该函数的 **Max Duration**（需套餐支持），或主要使用本地/CI 跑管道。（`vercel.json` 若与 `builds` 并用则不能写 `functions`，故时长在控制台配置。）
+- 若 `/api/sync` 仍超时：`vercel.json` 里已为 `api/index.py` 设置 `maxDuration: 60`；仍不够时在 Vercel **Settings → Functions** 调高（需套餐支持），或主要使用本地/CI 跑管道。
+- 已不使用旧版 `builds` 字段，避免控制台出现 “Build Settings will not apply” 类提示；构建以仓库内 `requirements.txt` / `pyproject.toml` 为准。
 
 ### 部署到 Vercel 时的存储说明
 
