@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from src.config import AppConfig
 from src.utils.http import HttpError, request_json
+
+_logger = logging.getLogger(__name__)
 
 
 def extract_json(content: str) -> dict[str, Any]:
@@ -118,6 +121,7 @@ def generate_ai_summary(rows: list[dict[str, Any]], config: AppConfig) -> dict[s
                 ],
                 "max_tokens": 8192,
             },
+            timeout=120,
         )
         content = data["choices"][0]["message"]["content"]
         parsed = extract_json(content)
@@ -129,5 +133,6 @@ def generate_ai_summary(rows: list[dict[str, Any]], config: AppConfig) -> dict[s
             "opportunities": (parsed.get("opportunities") or parsed.get("opportunity") or [])[:6],
             "used_ai": True,
         }
-    except (HttpError, KeyError, IndexError, json.JSONDecodeError):
+    except (HttpError, KeyError, IndexError, json.JSONDecodeError) as exc:
+        _logger.warning("硅基流动总结失败，使用本地降级：%s", exc)
         return local_summary(rows)

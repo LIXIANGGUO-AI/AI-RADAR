@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -122,10 +123,16 @@ def index() -> str:
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
+    cfg = load_config(source_config_path=str(SOURCES_PATH), env_path=str(ENV_PATH))
     return {
         "ok": True,
         "time": datetime.utcnow().isoformat() + "Z",
         "has_snapshot": _latest_snapshot_path() is not None,
+        "runtime": "vercel" if os.environ.get("VERCEL") else "local",
+        "siliconflow_configured": bool(cfg.siliconflow_api_key and cfg.siliconflow_api_key.strip()),
+        "notion_configured": bool(
+            cfg.notion_token and cfg.notion_database_id and cfg.notion_daily_parent_page_id
+        ),
     }
 
 

@@ -107,7 +107,7 @@ python -m src.webapp
 说明：
 
 - 依赖来自根目录 [`requirements.txt`](requirements.txt)（与 `pyproject.toml` 一致方向）；云端可写目录默认为 `/tmp/bioradar-output`（见 [`src/paths.py`](src/paths.py)），也可通过环境变量 `BIORADAR_OUTPUT_DIR` 覆盖。
-- `maxDuration` 在 [`vercel.json`](vercel.json) 中设为 60s；若 `/api/sync` 易超时，可在 Vercel 项目设置中调高（需套餐支持）或主要使用本地/CI 跑管道。
+- 若 `/api/sync` 易超时：在 Vercel 项目 **Settings → Functions** 里调高该函数的 **Max Duration**（需套餐支持），或主要使用本地/CI 跑管道。（`vercel.json` 若与 `builds` 并用则不能写 `functions`，故时长在控制台配置。）
 
 ### 部署到 Vercel 时的存储说明
 
@@ -125,6 +125,19 @@ python -m src.webapp
 
 ## 6) 常见问题
 
-- 硅基流动摘要未生效：检查 `SILICONFLOW_API_KEY`、`SILICONFLOW_MODEL`、`SILICONFLOW_BASE_URL`
+### 部署到 Vercel 后只有「本地降级」总结、没有硅基流动长文？
+
+项目里 **没有密钥文件**：线上读的是 **Vercel 环境变量**，不是仓库里的 `.env`。若未配置或拼写不一致，会走 `local_summary`（`used_ai` 为 false），表现与本地故意不配密钥时相同。
+
+1. 打开 Vercel → 你的项目 → **Settings → Environment Variables**，为 **Production**（以及你实际访问的 **Preview** 若需要）添加与 [`.env.example`](.env.example) 同名的变量，至少：
+   - `SILICONFLOW_API_KEY`
+   - `SILICONFLOW_MODEL`（如 `Qwen/Qwen2.5-7B-Instruct`）
+   - `SILICONFLOW_BASE_URL`（如 `https://api.siliconflow.cn/v1`）
+2. 保存后必须 **重新部署**（Redeploy）一次，新变量才会注入函数实例。
+3. 浏览器访问 `https://你的域名/api/health`，看 JSON 里 **`siliconflow_configured`**：为 `true` 表示密钥已被进程读到；为 `false` 说明仍未配置成功或该环境未勾选变量。
+4. 若已为 `true` 仍降级：打开 Vercel → **Deployments → 某次部署 → Functions → Logs**，搜索 `硅基流动总结失败` 查看超时或 HTTP 错误；已将硅基流动请求超时调到 **120 秒**，若仍超时可在 Vercel 中调高 **Function Max Duration**。
+
+### 其它
+
 - Notion 写入失败：确认 integration 已分享到数据库和日报父页面
 - 数据过少：放宽账号/仓库列表或提高抓取数量
