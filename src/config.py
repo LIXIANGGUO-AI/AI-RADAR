@@ -11,6 +11,8 @@ from typing import Any
 class SourceConfig:
     rss_feeds: list[str]
     rss_max_items_per_feed: int
+    github_repos: list[str]
+    github_max_items_per_repo: int
 
 
 @dataclass
@@ -21,6 +23,7 @@ class AppConfig:
     siliconflow_api_key: str
     siliconflow_model: str
     siliconflow_base_url: str
+    github_token: str
     source: SourceConfig
 
 
@@ -48,9 +51,21 @@ def load_config(
 ) -> AppConfig:
     env = {**_read_env_file(Path(env_path)), **os.environ}
     source_data = _read_json(Path(source_config_path))
+    raw_repos = source_data.get("github_repos") or []
+    github_repos: list[str] = []
+    if isinstance(raw_repos, list):
+        for r in raw_repos:
+            if not isinstance(r, str):
+                continue
+            s = r.strip().strip("/")
+            parts = [p for p in s.split("/") if p]
+            if len(parts) == 2:
+                github_repos.append(f"{parts[0]}/{parts[1]}")
     source = SourceConfig(
         rss_feeds=source_data.get("rss_feeds", []),
         rss_max_items_per_feed=int(source_data.get("rss_max_items_per_feed", 10)),
+        github_repos=github_repos,
+        github_max_items_per_repo=int(source_data.get("github_max_items_per_repo", 5)),
     )
     return AppConfig(
         notion_token=env.get("NOTION_TOKEN", ""),
@@ -59,5 +74,6 @@ def load_config(
         siliconflow_api_key=env.get("SILICONFLOW_API_KEY", ""),
         siliconflow_model=env.get("SILICONFLOW_MODEL", "Qwen/Qwen2.5-7B-Instruct"),
         siliconflow_base_url=env.get("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1"),
+        github_token=env.get("GITHUB_TOKEN", ""),
         source=source,
     )

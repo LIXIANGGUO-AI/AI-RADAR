@@ -29,8 +29,18 @@ class NotionClient:
         return request_json(url, headers=self.base_headers, method="PATCH", body=body)
 
     def append_block_children(self, block_id: str, children: list[dict[str, Any]]) -> dict[str, Any]:
+        """Notion 单次 PATCH 最多 100 个子块，超出会整批失败。"""
         url = f"https://api.notion.com/v1/blocks/{block_id}/children"
-        return request_json(url, headers=self.base_headers, method="PATCH", body={"children": children})
+        last: dict[str, Any] = {}
+        batch = 100
+        for i in range(0, len(children), batch):
+            chunk = children[i : i + batch]
+            if not chunk:
+                continue
+            last = request_json(
+                url, headers=self.base_headers, method="PATCH", body={"children": chunk}
+            )
+        return last
 
     @staticmethod
     def rich_text(value: str) -> list[dict[str, Any]]:

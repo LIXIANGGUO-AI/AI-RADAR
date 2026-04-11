@@ -161,10 +161,10 @@ def write_daily_page(
         blocks.append(_to_heading(2, f"今日AI总结（{ai_mode}）"))
         blocks.append(_to_paragraph(str(ai_summary.get("overview", "暂无概览"))))
         blocks.append(_to_heading(3, "重点趋势"))
-        for t in ai_summary.get("trends", [])[:3]:
+        for t in ai_summary.get("trends", [])[:6]:
             blocks.append(_to_bullet(str(t)))
         blocks.append(_to_heading(3, "行动建议"))
-        for a in ai_summary.get("actions", [])[:3]:
+        for a in ai_summary.get("actions", [])[:6]:
             blocks.append(_to_bullet(str(a)))
     blocks.append(_to_divider())
 

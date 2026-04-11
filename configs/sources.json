@@ -9,5 +9,11 @@
     "https://www.qbitai.com/feed",
     "https://www.geekpark.net/rss"
   ],
-  "rss_max_items_per_feed": 6
+  "rss_max_items_per_feed": 6,
+  "github_repos": [
+    "openai/openai-python",
+    "langchain-ai/langchain",
+    "huggingface/transformers"
+  ],
+  "github_max_items_per_repo": 5
 }

@@ -11,17 +11,22 @@ from fastapi.responses import HTMLResponse
 import uvicorn
 
 from src.ai_summary import generate_ai_summary
-from src.config import load_config
+from src.config import AppConfig, load_config
+from src.manual_ingest import build_manual_summary_rows, manual_signature
+from src.manual_store import add_item, delete_item, list_items
+from src.paths import app_root, output_dir
 from src.pipeline.run import run_pipeline
+from src.utils.http import HttpError
 
 
-APP_ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = APP_ROOT / "output"
+APP_ROOT = app_root()
+OUTPUT_DIR = output_dir()
 WEB_DIR = APP_ROOT / "web"
 SOURCES_PATH = APP_ROOT / "configs" / "sources.json"
 ENV_PATH = APP_ROOT / ".env"
 SUMMARY_CACHE_PATH = OUTPUT_DIR / "summary-latest.json"
 LAYOUT_PATH = OUTPUT_DIR / "layout-latest.json"
+MANUAL_ITEMS_PATH = OUTPUT_DIR / "manual-items.json"
 
 
 def _latest_snapshot_path() -> Path | None:
@@ -42,16 +47,15 @@ def _read_snapshot(path: Path) -> list[dict[str, Any]]:
 
 
 def _default_layout() -> dict[str, Any]:
-    # 单机全局默认布局（5 个固定板块）
+    # 主次两栏：左（总结→深度洞察→资讯）右（TOP3）
     return {
-        "version": 1,
+        "version": 2,
         "updated_at": datetime.utcnow().isoformat() + "Z",
         "cards": {
-            "summary": {"x": 16, "y": 16, "w": 520, "h": 280, "z": 1, "hidden": False},
-            "news": {"x": 16, "y": 312, "w": 860, "h": 420, "z": 1, "hidden": False},
-            "actions": {"x": 548, "y": 16, "w": 328, "h": 280, "z": 1, "hidden": False},
-            "top3": {"x": 888, "y": 16, "w": 300, "h": 340, "z": 1, "hidden": False},
-            "riskOpp": {"x": 888, "y": 372, "w": 300, "h": 360, "z": 1, "hidden": False},
+            "summary": {"x": 16, "y": 20, "w": 1180, "h": 320, "z": 1, "hidden": False},
+            "insights": {"x": 16, "y": 364, "w": 1180, "h": 280, "z": 1, "hidden": False},
+            "news": {"x": 16, "y": 668, "w": 1180, "h": 480, "z": 1, "hidden": False},
+            "top3": {"x": 1220, "y": 20, "w": 460, "h": 760, "z": 1, "hidden": False},
         },
     }
 
@@ -62,7 +66,7 @@ def _validate_layout_payload(payload: Any) -> dict[str, Any]:
     cards = payload.get("cards")
     if not isinstance(cards, dict):
         raise HTTPException(status_code=400, detail="Layout payload.cards must be an object.")
-    allowed = {"summary", "news", "actions", "top3", "riskOpp"}
+    allowed = {"summary", "insights", "news", "top3"}
     out_cards: dict[str, Any] = {}
     for card_id, card in cards.items():
         if card_id not in allowed:
@@ -88,6 +92,9 @@ def _validate_layout_payload(payload: Any) -> dict[str, Any]:
         }
     if not out_cards:
         raise HTTPException(status_code=400, detail="cards has no valid board items.")
+    required = {"summary", "insights", "news", "top3"}
+    if set(out_cards.keys()) != required:
+        raise HTTPException(status_code=400, detail="Layout must define exactly summary, insights, news, top3.")
     return {
         "version": int(payload.get("version", 1)),
         "updated_at": datetime.utcnow().isoformat() + "Z",
@@ -135,7 +142,12 @@ def news(limit: int = 50) -> dict[str, Any]:
 @app.post("/api/sync")
 def sync(dry_run: bool = False) -> dict[str, Any]:
     config = load_config(source_config_path=str(SOURCES_PATH), env_path=str(ENV_PATH))
-    return run_pipeline(config, dry_run=dry_run)
+    try:
+        return run_pipeline(config, dry_run=dry_run)
+    except HttpError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 — 同步链路多，统一返回可读错误
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.get("/api/daily/latest")
@@ -152,26 +164,84 @@ def daily_latest() -> dict[str, Any]:
     }
 
 
+def _manual_items_and_rows(cfg: AppConfig) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+    items = list_items(MANUAL_ITEMS_PATH)
+    sig = manual_signature(items)
+    manual_rows = build_manual_summary_rows(items, cfg)
+    return items, manual_rows, sig
+
+
+@app.get("/api/manual")
+def get_manual() -> dict[str, Any]:
+    items = list_items(MANUAL_ITEMS_PATH)
+    return {"items": items, "count": len(items)}
+
+
+@app.post("/api/manual")
+def post_manual(payload: dict[str, Any]) -> dict[str, Any]:
+    raw = payload.get("raw_text")
+    if not isinstance(raw, str) or not raw.strip():
+        raise HTTPException(status_code=400, detail="raw_text is required and must be non-empty.")
+    title = payload.get("title") if isinstance(payload.get("title"), str) else None
+    source_note = payload.get("source_note") if isinstance(payload.get("source_note"), str) else None
+    try:
+        item = add_item(MANUAL_ITEMS_PATH, raw_text=raw, title=title, source_note=source_note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "item": item}
+
+
+@app.delete("/api/manual/{item_id}")
+def delete_manual(item_id: str) -> dict[str, Any]:
+    ok = delete_item(MANUAL_ITEMS_PATH, item_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Manual item not found.")
+    return {"ok": True}
+
+
 @app.get("/api/summary")
 def summary(force: bool = False) -> dict[str, Any]:
+    cfg = load_config(source_config_path=str(SOURCES_PATH), env_path=str(ENV_PATH))
+    manual_items, manual_rows, manual_sig = _manual_items_and_rows(cfg)
+
     snapshot = _latest_snapshot_path()
-    if snapshot is None:
-        return {"overview": "", "trends": [], "actions": [], "used_ai": False, "snapshot_path": None}
+    snapshot_str = str(snapshot) if snapshot is not None else None
 
     if (not force) and SUMMARY_CACHE_PATH.exists():
         try:
             cached = json.loads(SUMMARY_CACHE_PATH.read_text(encoding="utf-8"))
-            if cached.get("snapshot_path") == str(snapshot):
+            if cached.get("snapshot_path") == snapshot_str and cached.get("manual_signature") == manual_sig:
                 return cached
         except json.JSONDecodeError:
             pass
 
-    rows = _read_snapshot(snapshot)
-    cfg = load_config(source_config_path=str(SOURCES_PATH), env_path=str(ENV_PATH))
-    result = generate_ai_summary(rows, cfg)
+    rows: list[dict[str, Any]] = []
+    if snapshot is not None:
+        rows = _read_snapshot(snapshot)
+    merged = rows + manual_rows
+    manual_ids = [str(r.get("manual_id")) for r in manual_rows if r.get("manual_id")]
+
+    if not merged:
+        return {
+            "overview": "",
+            "trends": [],
+            "actions": [],
+            "risks": [],
+            "opportunities": [],
+            "used_ai": False,
+            "snapshot_path": snapshot_str,
+            "manual_count": 0,
+            "manual_ids": [],
+            "manual_signature": manual_sig,
+        }
+
+    result = generate_ai_summary(merged, cfg)
     payload = {
         **result,
-        "snapshot_path": str(snapshot),
+        "snapshot_path": snapshot_str,
+        "manual_count": len(manual_rows),
+        "manual_ids": manual_ids,
+        "manual_signature": manual_sig,
         "generated_at": datetime.utcnow().isoformat() + "Z",
     }
     SUMMARY_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)

@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 from collections import Counter
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from src.ai_summary import generate_ai_summary
+from src.collectors.github_collector import collect_github_updates
 from src.collectors.rss_collector import collect_rss_updates
 from src.config import AppConfig
+from src.paths import output_dir
 from src.pipeline.dedupe_score import dedupe_items, in_recent_window, top_items
 from src.pipeline.normalize import normalize_items
 from src.pipeline.summarize import summarize_items_with_siliconflow
@@ -18,8 +19,8 @@ from src.writers.notion_writer import upsert_database_rows, write_daily_page
 
 def _export_run_snapshot(rows: list[dict[str, Any]]) -> str:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    path = Path("output") / f"run-{timestamp}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
+    base = output_dir()
+    path = base / f"run-{timestamp}.json"
     path.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
     return str(path)
 
@@ -34,6 +35,14 @@ def run_pipeline(config: AppConfig, dry_run: bool = False) -> dict[str, Any]:
     )
     raw_items.extend(rss_items)
     stats["rss_collected"] = len(rss_items)
+
+    github_items = collect_github_updates(
+        repos=config.source.github_repos,
+        token=config.github_token,
+        max_items_per_repo=config.source.github_max_items_per_repo,
+    )
+    raw_items.extend(github_items)
+    stats["github_collected"] = len(github_items)
 
     normalized = normalize_items(raw_items)
     recent = [i for i in normalized if in_recent_window(i, hours=168)]
