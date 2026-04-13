@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from src.config import AppConfig
+from src.llm import resolved_llm
 from src.utils.http import HttpError, request_json
 
 # Rough char budget before map-reduce kicks in (per item body fed to main summary)
@@ -59,6 +60,10 @@ def _extract_summary_line(content: str) -> str:
 
 
 def _summarize_text_chunk(chunk: str, config: AppConfig) -> str:
+    resolved = resolved_llm(config)
+    if resolved is None:
+        return chunk[:2000]
+    base_url, api_key, model = resolved
     prompt = f"""请将下列文本压缩为一段中文摘要（保留关键事实与名词），严格输出 JSON：
 {{"summary": "..."}}
 
@@ -66,23 +71,28 @@ def _summarize_text_chunk(chunk: str, config: AppConfig) -> str:
 {chunk}
 """.strip()
     data = request_json(
-        url=f"{config.siliconflow_base_url.rstrip('/')}/chat/completions",
-        headers={"Authorization": f"Bearer {config.siliconflow_api_key}"},
+        url=f"{base_url}/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
         method="POST",
         body={
-            "model": config.siliconflow_model,
+            "model": model,
             "temperature": 0.2,
             "messages": [
                 {"role": "system", "content": "你只输出可解析JSON。"},
                 {"role": "user", "content": prompt},
             ],
         },
+        timeout=90,
     )
     content = data["choices"][0]["message"]["content"]
     return _extract_summary_line(content)
 
 
 def _merge_chunk_summaries(summaries: list[str], config: AppConfig) -> str:
+    resolved = resolved_llm(config)
+    if resolved is None:
+        return "\n".join(summaries)[:MAX_SINGLE_BODY_CHARS]
+    base_url, api_key, model = resolved
     joined = "\n---\n".join(summaries)
     if len(joined) <= MAX_SINGLE_BODY_CHARS:
         return joined
@@ -93,17 +103,18 @@ def _merge_chunk_summaries(summaries: list[str], config: AppConfig) -> str:
 {joined[:48000]}
 """.strip()
     data = request_json(
-        url=f"{config.siliconflow_base_url.rstrip('/')}/chat/completions",
-        headers={"Authorization": f"Bearer {config.siliconflow_api_key}"},
+        url=f"{base_url}/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
         method="POST",
         body={
-            "model": config.siliconflow_model,
+            "model": model,
             "temperature": 0.2,
             "messages": [
                 {"role": "system", "content": "你只输出可解析JSON。"},
                 {"role": "user", "content": prompt},
             ],
         },
+        timeout=90,
     )
     content = data["choices"][0]["message"]["content"]
     return _extract_summary_line(content)
@@ -113,7 +124,7 @@ def chunk_and_summarize_long_text(text: str, config: AppConfig) -> str:
     """Map-reduce: summarize each chunk via API, then merge if still too long."""
     if len(text) <= MAX_SINGLE_BODY_CHARS:
         return text
-    if not config.siliconflow_api_key:
+    if resolved_llm(config) is None:
         return text[:MAX_SINGLE_BODY_CHARS]
     chunks = chunk_text(text)
     summaries: list[str] = []
@@ -135,7 +146,7 @@ def body_for_manual_item(raw: str, config: AppConfig | None) -> str:
     cleaned = clean_text(raw)
     if not cleaned:
         return ""
-    if config and getattr(config, "siliconflow_api_key", None) and len(cleaned) > MAX_SINGLE_BODY_CHARS:
+    if config and resolved_llm(config) is not None and len(cleaned) > MAX_SINGLE_BODY_CHARS:
         return chunk_and_summarize_long_text(cleaned, config)
     return cleaned[:MAX_SINGLE_BODY_CHARS]
 

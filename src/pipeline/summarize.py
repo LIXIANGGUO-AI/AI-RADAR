@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+from src.config import AppConfig
+from src.llm import resolved_llm
 from src.models import NewsItem, SummaryItem
 from src.pipeline.dedupe_score import score_item
 from src.utils.http import HttpError, request_json
@@ -51,16 +53,16 @@ def summarize_items(items: list[NewsItem]) -> list[SummaryItem]:
 
 def summarize_items_with_siliconflow(
     items: list[NewsItem],
-    siliconflow_api_key: str,
-    siliconflow_model: str = "Qwen/Qwen2.5-7B-Instruct",
-    siliconflow_base_url: str = "https://api.siliconflow.cn/v1",
+    config: AppConfig,
 ) -> list[SummaryItem]:
     if not items:
         return []
-    if not siliconflow_api_key:
-        print("[info] SiliconFlow disabled: missing SILICONFLOW_API_KEY, using local summary fallback.")
+    resolved = resolved_llm(config)
+    if resolved is None:
+        print("[info] LLM disabled: set SILICONFLOW_API_KEY or DEEPSEEK_API_KEY, using local summary fallback.")
         return summarize_items(items)
-    print(f"[info] SiliconFlow enabled: model={siliconflow_model}, base_url={siliconflow_base_url.rstrip('/')}")
+    base_url, api_key, model = resolved
+    print(f"[info] LLM enabled: model={model}, base_url={base_url}")
 
     output: list[SummaryItem] = []
     ai_success = 0
@@ -75,12 +77,7 @@ def summarize_items_with_siliconflow(
             score=score,
         )
         try:
-            ai = _ask_siliconflow_for_item(
-                item,
-                siliconflow_api_key,
-                siliconflow_model,
-                siliconflow_base_url,
-            )
+            ai = _ask_llm_for_item(item, base_url, api_key, model)
             output.append(
                 SummaryItem(
                     item=item,
@@ -94,17 +91,15 @@ def summarize_items_with_siliconflow(
         except (HttpError, json.JSONDecodeError, KeyError, IndexError):
             output.append(fallback)
             fallback_count += 1
-    print(
-        f"[info] SiliconFlow summary usage: ai_success={ai_success}, local_fallback={fallback_count}, total={len(items)}"
-    )
+    print(f"[info] LLM per-item summary: ai_success={ai_success}, local_fallback={fallback_count}, total={len(items)}")
     return output
 
 
-def _ask_siliconflow_for_item(
+def _ask_llm_for_item(
     item: NewsItem,
-    siliconflow_api_key: str,
-    siliconflow_model: str,
-    siliconflow_base_url: str,
+    base_url: str,
+    api_key: str,
+    model: str,
 ) -> dict[str, str]:
     prompt = f"""
 你是 AI 科技资讯编辑。请基于下面内容输出 JSON：
@@ -122,17 +117,18 @@ def _ask_siliconflow_for_item(
 只输出 JSON，不要 markdown。
 """.strip()
     data = request_json(
-        url=f"{siliconflow_base_url.rstrip('/')}/chat/completions",
-        headers={"Authorization": f"Bearer {siliconflow_api_key}"},
+        url=f"{base_url}/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}"},
         method="POST",
         body={
-            "model": siliconflow_model,
+            "model": model,
             "temperature": 0.2,
             "messages": [
                 {"role": "system", "content": "你只输出可解析 JSON。"},
                 {"role": "user", "content": prompt},
             ],
         },
+        timeout=90,
     )
     content = data["choices"][0]["message"]["content"].strip()
     return json.loads(content)

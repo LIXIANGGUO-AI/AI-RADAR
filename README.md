@@ -91,7 +91,7 @@ python -m src.webapp
 ### 手动资讯库（B 正式模式）
 
 - 看板顶栏点击 **「录入」** 从右侧打开抽屉，粘贴并保存；数据写入 `output/manual-items.json`（`items` 数组，每项含 `id`、`title`、`raw_text`、`source_note`、`created_at`、`updated_at`）。
-- 「重新生成总结」时，手动条目经 `src/manual_ingest.py` 清洗（超长时在已配置硅基流动密钥的前提下走分段摘要再合并）后，与 `output/run-*.json` 快照行合并，再调用 `/api/summary` 同款逻辑。
+- 「重新生成总结」时，手动条目经 `src/manual_ingest.py` 清洗（超长时在已配置 **硅基流动或 DeepSeek** 密钥的前提下走分段摘要再合并）后，与 `output/run-*.json` 快照行合并，再调用 `/api/summary` 同款逻辑。
 
 ### 部署到 Vercel（Git 连接后一键部署）
 
@@ -100,7 +100,7 @@ python -m src.webapp
 1. 打开 [Vercel Dashboard](https://vercel.com/new) → **Add New Project** → 导入 [LIXIANGGUO-AI/AI-RADAR](https://github.com/LIXIANGGUO-AI/AI-RADAR)。
 2. **Framework Preset** 选 **Other**（或自动识别 Python 即可）；**Root Directory** 保持仓库根目录。
 3. 在 **Environment Variables** 中按 [`.env.example`](.env.example) 填写（与本地相同变量名），至少按需配置：
-   - `NOTION_*`、`SILICONFLOW_*`、`GITHUB_TOKEN`（可选）
+   - `NOTION_*`；`SILICONFLOW_*` **或** `DEEPSEEK_*`（二选一即可，优先硅基）；`GITHUB_TOKEN`（可选）
    - 勿将 `.env` 提交到 Git；仅在 Vercel 控制台配置。
 4. 部署完成后访问项目域名即可打开看板；健康检查：`GET /api/health`。
 
@@ -126,17 +126,21 @@ python -m src.webapp
 
 ## 6) 常见问题
 
-### 部署到 Vercel 后只有「本地降级」总结、没有硅基流动长文？
+### 部署到 Vercel 后只有「本地降级」总结、没有 LLM 长文？
 
-项目里 **没有密钥文件**：线上读的是 **Vercel 环境变量**，不是仓库里的 `.env`。若未配置或拼写不一致，会走 `local_summary`（`used_ai` 为 false），表现与本地故意不配密钥时相同。
+项目里 **没有密钥文件**：线上读的是 **Vercel 环境变量**，不是仓库里的 `.env`。若未配置或拼写不一致，会走 `local_summary`（`used_ai` 为 false）。
 
-1. 打开 Vercel → 你的项目 → **Settings → Environment Variables**，为 **Production**（以及你实际访问的 **Preview** 若需要）添加与 [`.env.example`](.env.example) 同名的变量，至少：
-   - `SILICONFLOW_API_KEY`
-   - `SILICONFLOW_MODEL`（如 `Qwen/Qwen2.5-7B-Instruct`）
-   - `SILICONFLOW_BASE_URL`（如 `https://api.siliconflow.cn/v1`）
-2. 保存后必须 **重新部署**（Redeploy）一次，新变量才会注入函数实例。
-3. 浏览器访问 `https://你的域名/api/health`，看 JSON 里 **`siliconflow_configured`**：为 `true` 表示密钥已被进程读到；为 `false` 说明仍未配置成功或该环境未勾选变量。
-4. 若已为 `true` 仍降级：打开 Vercel → **Deployments → 某次部署 → Functions → Logs**，搜索 `硅基流动总结失败` 查看超时或 HTTP 错误；已将硅基流动请求超时调到 **120 秒**，若仍超时可在 Vercel 中调高 **Function Max Duration**。
+**任选一种**大模型后端（代码里 **优先硅基流动**，未配置 `SILICONFLOW_API_KEY` 时再读 **DeepSeek**）：
+
+- **硅基流动**：`SILICONFLOW_API_KEY`、`SILICONFLOW_MODEL`、`SILICONFLOW_BASE_URL`
+- **DeepSeek 官方 API**：`DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL`（默认 `deepseek-chat`）、`DEEPSEEK_BASE_URL`（默认 `https://api.deepseek.com/v1`）
+
+步骤：
+
+1. 在 Vercel → **Settings → Environment Variables** 中为 **Production**（及需要的 **Preview**）添加上述变量（与 [`.env.example`](.env.example) 一致）。
+2. 保存后 **Redeploy** 一次。
+3. 访问 `https://你的域名/api/health`：若 **`llm_configured`** 为 `true` 且 **`llm_backend`** 为 `siliconflow` 或 `deepseek`，说明密钥已被读取；若为 `false` / `null`，说明两类密钥都未生效。
+4. 若已为 `true` 仍降级：在 **Functions → Logs** 中搜索 **`LLM 总结失败`**；长请求超时已在代码中放宽，必要时在 Vercel 调高 **Function Max Duration**。
 
 ### 其它
 

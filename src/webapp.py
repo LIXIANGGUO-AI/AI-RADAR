@@ -15,6 +15,7 @@ from src.ai_summary import generate_ai_summary
 from src.config import AppConfig, load_config
 from src.manual_ingest import build_manual_summary_rows, manual_signature
 from src.manual_store import add_item, delete_item, list_items
+from src.llm import llm_backend_label, resolved_llm
 from src.paths import app_root, output_dir
 from src.pipeline.run import run_pipeline
 from src.utils.http import HttpError
@@ -129,7 +130,8 @@ def health() -> dict[str, Any]:
         "time": datetime.utcnow().isoformat() + "Z",
         "has_snapshot": _latest_snapshot_path() is not None,
         "runtime": "vercel" if os.environ.get("VERCEL") else "local",
-        "siliconflow_configured": bool(cfg.siliconflow_api_key and cfg.siliconflow_api_key.strip()),
+        "llm_configured": resolved_llm(cfg) is not None,
+        "llm_backend": llm_backend_label(cfg),
         "notion_configured": bool(
             cfg.notion_token and cfg.notion_database_id and cfg.notion_daily_parent_page_id
         ),

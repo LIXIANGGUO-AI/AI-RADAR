@@ -23,6 +23,9 @@ class AppConfig:
     siliconflow_api_key: str
     siliconflow_model: str
     siliconflow_base_url: str
+    deepseek_api_key: str
+    deepseek_model: str
+    deepseek_base_url: str
     github_token: str
     source: SourceConfig
 
@@ -74,6 +77,9 @@ def load_config(
         siliconflow_api_key=env.get("SILICONFLOW_API_KEY", ""),
         siliconflow_model=env.get("SILICONFLOW_MODEL", "Qwen/Qwen2.5-7B-Instruct"),
         siliconflow_base_url=env.get("SILICONFLOW_BASE_URL", "https://api.siliconflow.cn/v1"),
+        deepseek_api_key=env.get("DEEPSEEK_API_KEY", ""),
+        deepseek_model=env.get("DEEPSEEK_MODEL", "deepseek-chat"),
+        deepseek_base_url=env.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1"),
         github_token=env.get("GITHUB_TOKEN", ""),
         source=source,
     )

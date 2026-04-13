@@ -49,12 +49,7 @@ def run_pipeline(config: AppConfig, dry_run: bool = False) -> dict[str, Any]:
     baseline_items = recent if recent else normalized
     unique = dedupe_items(baseline_items)
     picked = top_items(unique, top_n=20)
-    summarized = summarize_items_with_siliconflow(
-        picked,
-        siliconflow_api_key=config.siliconflow_api_key,
-        siliconflow_model=config.siliconflow_model,
-        siliconflow_base_url=config.siliconflow_base_url,
-    )
+    summarized = summarize_items_with_siliconflow(picked, config)
     stats["after_dedupe"] = len(unique)
     stats["selected"] = len(summarized)
 

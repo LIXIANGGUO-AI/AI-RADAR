@@ -5,6 +5,7 @@ import logging
 from typing import Any
 
 from src.config import AppConfig
+from src.llm import resolved_llm
 from src.utils.http import HttpError, request_json
 
 _logger = logging.getLogger(__name__)
@@ -71,8 +72,10 @@ def local_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def generate_ai_summary(rows: list[dict[str, Any]], config: AppConfig) -> dict[str, Any]:
     if not rows:
         return {"overview": "", "trends": [], "actions": [], "risks": [], "opportunities": [], "used_ai": False}
-    if not config.siliconflow_api_key:
+    resolved = resolved_llm(config)
+    if resolved is None:
         return local_summary(rows)
+    base_url, api_key, model = resolved
 
     brief_rows = sorted(rows, key=lambda x: float(x.get("score", 0.0)), reverse=True)[:10]
     lines = []
@@ -106,11 +109,11 @@ def generate_ai_summary(rows: list[dict[str, Any]], config: AppConfig) -> dict[s
 """.strip()
     try:
         data = request_json(
-            url=f"{config.siliconflow_base_url.rstrip('/')}/chat/completions",
-            headers={"Authorization": f"Bearer {config.siliconflow_api_key}"},
+            url=f"{base_url}/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}"},
             method="POST",
             body={
-                "model": config.siliconflow_model,
+                "model": model,
                 "temperature": 0.3,
                 "messages": [
                     {
@@ -134,5 +137,5 @@ def generate_ai_summary(rows: list[dict[str, Any]], config: AppConfig) -> dict[s
             "used_ai": True,
         }
     except (HttpError, KeyError, IndexError, json.JSONDecodeError) as exc:
-        _logger.warning("硅基流动总结失败，使用本地降级：%s", exc)
+        _logger.warning("LLM 总结失败，使用本地降级：%s", exc)
         return local_summary(rows)
