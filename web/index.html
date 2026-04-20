@@ -2531,7 +2531,7 @@
     async function syncNow() {
       setStatus("Syncing to Notion...");
       try {
-        const res = await fetch("/api/sync?dry_run=false", { method: "POST" });
+        const res = await fetch("/api/sync?dry_run=false&with_ai_summary=false&with_ai_item_summaries=false", { method: "POST" });
         let data = {};
         try {
           data = await res.json();

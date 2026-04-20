@@ -149,10 +149,19 @@ def news(limit: int = 50) -> dict[str, Any]:
 
 
 @app.post("/api/sync")
-def sync(dry_run: bool = False) -> dict[str, Any]:
+def sync(
+    dry_run: bool = False,
+    with_ai_summary: bool = False,
+    with_ai_item_summaries: bool = False,
+) -> dict[str, Any]:
     config = load_config(source_config_path=str(SOURCES_PATH), env_path=str(ENV_PATH))
     try:
-        return run_pipeline(config, dry_run=dry_run)
+        return run_pipeline(
+            config,
+            dry_run=dry_run,
+            with_ai_summary=with_ai_summary,
+            with_ai_item_summaries=with_ai_item_summaries,
+        )
     except HttpError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 — 同步链路多，统一返回可读错误

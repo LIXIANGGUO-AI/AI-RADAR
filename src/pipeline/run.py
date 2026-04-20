@@ -12,7 +12,7 @@ from src.config import AppConfig
 from src.paths import output_dir
 from src.pipeline.dedupe_score import dedupe_items, in_recent_window, top_items
 from src.pipeline.normalize import normalize_items
-from src.pipeline.summarize import summarize_items_with_siliconflow
+from src.pipeline.summarize import summarize_items, summarize_items_with_siliconflow
 from src.writers.notion_client import NotionClient
 from src.writers.notion_writer import upsert_database_rows, write_daily_page
 
@@ -25,7 +25,12 @@ def _export_run_snapshot(rows: list[dict[str, Any]]) -> str:
     return str(path)
 
 
-def run_pipeline(config: AppConfig, dry_run: bool = False) -> dict[str, Any]:
+def run_pipeline(
+    config: AppConfig,
+    dry_run: bool = False,
+    with_ai_summary: bool = True,
+    with_ai_item_summaries: bool = True,
+) -> dict[str, Any]:
     stats = Counter()
     raw_items = []
 
@@ -49,7 +54,11 @@ def run_pipeline(config: AppConfig, dry_run: bool = False) -> dict[str, Any]:
     baseline_items = recent if recent else normalized
     unique = dedupe_items(baseline_items)
     picked = top_items(unique, top_n=20)
-    summarized = summarize_items_with_siliconflow(picked, config)
+    summarized = (
+        summarize_items_with_siliconflow(picked, config)
+        if with_ai_item_summaries
+        else summarize_items(picked)
+    )
     stats["after_dedupe"] = len(unique)
     stats["selected"] = len(summarized)
 
@@ -70,7 +79,7 @@ def run_pipeline(config: AppConfig, dry_run: bool = False) -> dict[str, Any]:
     ]
     snapshot_path = _export_run_snapshot(snapshot_rows)
 
-    daily_ai_summary = generate_ai_summary(snapshot_rows, config)
+    daily_ai_summary = generate_ai_summary(snapshot_rows, config) if with_ai_summary else {}
 
     if dry_run:
         db_stats = {"skipped": len(summarized)}
@@ -93,6 +102,8 @@ def run_pipeline(config: AppConfig, dry_run: bool = False) -> dict[str, Any]:
         "stats": {**dict(stats), **db_stats},
         "daily_page": page_id,
         "summary_used_ai": bool(daily_ai_summary.get("used_ai", False)),
+        "with_ai_summary": with_ai_summary,
+        "with_ai_item_summaries": with_ai_item_summaries,
         "dry_run": dry_run,
         "snapshot_path": snapshot_path,
     }
